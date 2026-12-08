@@ -1,0 +1,273 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
+import { useLiveSync } from '@/hooks/useLiveSync';
+import { ServiceCategory, Technician } from '@/lib/types';
+import { CategoryGrid } from '@/components/customer/CategoryGrid';
+import { ProblemSearchBar } from '@/components/customer/ProblemSearchBar';
+import { ProviderList } from '@/components/customer/ProviderList';
+import { BookingModal } from '@/components/customer/BookingModal';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+
+const KEYWORD_CATEGORY_MAP: Record<string, string[]> = {
+  plumber: ['tap', 'leak', 'pipe', 'sink', 'drain', 'flush', 'toilet', 'water', 'plumb'],
+  electrician: ['fan', 'mcb', 'switch', 'spark', 'wire', 'socket', 'light', 'power', 'electric'],
+  'ac-repair': ['ac', 'cooling', 'cool', 'air', 'gas', 'split', 'compressor', 'hvac'],
+  carpenter: ['door', 'hinge', 'lock', 'drawer', 'cupboard', 'wood', 'bed', 'latch', 'carpenter'],
+  'appliance-fix': ['washing', 'fridge', 'refrigerator', 'microwave', 'geyser', 'ro', 'machine', 'appliance'],
+};
+
+export default function CustomerDiscoveryPage() {
+  const { snapshot, loading } = useLiveSync();
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | 'all'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [bookingTarget, setBookingTarget] = useState<{
+    technician: Technician;
+    category: ServiceCategory;
+  } | null>(null);
+
+  const categories = snapshot?.categories ?? [];
+  const allTechnicians = snapshot?.technicians ?? [];
+  const bookings = snapshot?.bookings ?? [];
+
+  const matchedCategoryFromSearch = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return null;
+
+    for (const cat of categories) {
+      if (
+        cat.name.toLowerCase().includes(q) ||
+        cat.sampleProblems.some((p) => p.toLowerCase().includes(q) || q.includes(p.toLowerCase()))
+      ) {
+        return cat.id;
+      }
+      const keywords = KEYWORD_CATEGORY_MAP[cat.id] || [];
+      if (keywords.some((kw) => q.includes(kw))) {
+        return cat.id;
+      }
+    }
+    return null;
+  }, [searchQuery, categories]);
+
+  const effectiveCategoryId =
+    selectedCategoryId !== 'all'
+      ? selectedCategoryId
+      : matchedCategoryFromSearch ?? 'all';
+
+  const verifiedTechnicians = useMemo(() => {
+    const approved = allTechnicians.filter((t) => t.kycStatus === 'APPROVED');
+    const q = searchQuery.trim().toLowerCase();
+
+    return approved
+      .filter((tech) => {
+        if (effectiveCategoryId !== 'all') {
+          return tech.categoryIds.includes(effectiveCategoryId);
+        }
+        return true;
+      })
+      .filter((tech) => {
+        if (!q || matchedCategoryFromSearch) return true;
+        return (
+          tech.name.toLowerCase().includes(q) ||
+          tech.specialty.toLowerCase().includes(q) ||
+          tech.area.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+        return a.distanceKm - b.distanceKm;
+      });
+  }, [allTechnicians, effectiveCategoryId, searchQuery, matchedCategoryFromSearch]);
+
+  const matchedCategoryObj = categories.find(
+    (c) => c.id === effectiveCategoryId
+  );
+
+  if (loading && !snapshot) {
+    return (
+      <div className="space-y-6">
+        <div className="h-44 animate-pulse rounded-3xl bg-white border border-[#E2E8F0]" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-28 animate-pulse rounded-2xl bg-white border border-[#E2E8F0]"
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* Hero Banner */}
+      <section className="rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-xs sm:p-8">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl space-y-2.5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-[#059669]">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Upfront Fixed Inspection Fees • Waived if Repaired</span>
+            </div>
+            <h1 className="font-heading text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+              Trusted home repairs with zero price surprises.
+            </h1>
+            <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
+              Pick a verified local technician nearby, see the exact base
+              inspection fee upfront, and verify arrival with a 4-digit Safety
+              Start OTP.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-3 text-xs font-medium text-slate-600">
+            <div className="rounded-2xl border border-[#E2E8F0] bg-slate-50 px-4 py-2.5">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                Avg Arrival
+              </p>
+              <p className="font-heading text-base font-bold text-slate-900 tabular-nums">
+                {snapshot?.metrics.avgResponseMinutes ?? 14} mins
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#E2E8F0] bg-slate-50 px-4 py-2.5">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                Verified Pros
+              </p>
+              <p className="font-heading text-base font-bold text-[#10B981] tabular-nums">
+                {snapshot?.metrics.verifiedTechnicians ?? 4} Nearby
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6">
+          <ProblemSearchBar value={searchQuery} onChange={setSearchQuery} />
+        </div>
+      </section>
+
+      {/* Visual Category Grid */}
+      <CategoryGrid
+        categories={categories}
+        selectedCategoryId={selectedCategoryId}
+        onSelect={setSelectedCategoryId}
+      />
+
+      {/* Provider Discovery List */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <h2 className="font-heading text-lg font-bold text-slate-900 sm:text-xl">
+              {matchedCategoryObj
+                ? `Verified ${matchedCategoryObj.name}s Nearby`
+                : 'Available Verified Technicians'}
+            </h2>
+            <Badge variant="blue" className="tabular-nums">
+              {verifiedTechnicians.length} found
+            </Badge>
+          </div>
+
+          {matchedCategoryFromSearch && selectedCategoryId === 'all' && (
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-[#2563EB]">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>
+                Auto-matched <strong>{matchedCategoryObj?.name}</strong> from your
+                problem
+              </span>
+            </div>
+          )}
+        </div>
+
+        <ProviderList
+          technicians={verifiedTechnicians}
+          categories={categories}
+          selectedCategoryId={effectiveCategoryId}
+          onBook={(technician, category) =>
+            setBookingTarget({ technician, category })
+          }
+        />
+      </section>
+
+      {/* Active & Recent Bookings Strip */}
+      {bookings.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-heading text-base font-bold text-slate-900">
+              Your Bookings & Live Trackers
+            </h2>
+            <span className="text-xs text-slate-500">
+              Click any booking to view real-time progress & OTP
+            </span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {bookings.slice(0, 4).map((booking) => {
+              const cat = categories.find((c) => c.id === booking.categoryId);
+              const tech = allTechnicians.find(
+                (t) => t.id === booking.technicianId
+              );
+              const isCompleted = booking.status === 'COMPLETED';
+
+              return (
+                <Link key={booking.id} href={`/bookings/${booking.id}`}>
+                  <Card className="flex items-center justify-between gap-4 p-4 transition-all hover:border-[#2563EB]/50 hover:shadow-sm">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-heading text-xs font-bold text-[#2563EB] tabular-nums">
+                          {booking.id}
+                        </span>
+                        <Badge
+                          variant={
+                            isCompleted
+                              ? 'emerald'
+                              : booking.status === 'DECLINED'
+                              ? 'red'
+                              : 'amber'
+                          }
+                        >
+                          {isCompleted ? (
+                            <CheckCircle2 className="h-3 w-3" />
+                          ) : (
+                            <Clock className="h-3 w-3" />
+                          )}
+                          {booking.status.replaceAll('_', ' ')}
+                        </Badge>
+                      </div>
+                      <p className="mt-1 truncate text-sm font-semibold text-slate-900">
+                        {booking.problemSummary}
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {cat?.name} • {tech?.name ?? 'Assigning'} •{' '}
+                        {booking.scheduledSlot}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="font-heading text-sm font-bold text-slate-900 tabular-nums">
+                        ₹{booking.pricing.totalAmount}
+                      </span>
+                      <ArrowRight className="h-4 w-4 text-slate-400" />
+                    </div>
+                  </Card>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <BookingModal
+        open={Boolean(bookingTarget)}
+        onClose={() => setBookingTarget(null)}
+        technician={bookingTarget?.technician ?? null}
+        category={bookingTarget?.category ?? null}
+        initialProblem={searchQuery}
+      />
+    </div>
+  );
+}

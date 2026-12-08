@@ -1,0 +1,240 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { motion } from 'framer-motion';
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  KeyRound,
+  MapPin,
+  Navigation,
+  ShieldCheck,
+  Wrench,
+} from 'lucide-react';
+import { Booking, ServiceCategory } from '@/lib/types';
+import { AnimatedNumber } from '@/components/shared/AnimatedNumber';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+
+interface JobExecutionCardProps {
+  job: Booking;
+  category?: ServiceCategory;
+  onStartTravel: (bookingId: string) => Promise<void>;
+  onVerifyOtp: (bookingId: string, otp: string) => Promise<void>;
+  onComplete: (
+    bookingId: string,
+    sparePartsCost: number,
+    sparePartsNote: string
+  ) => Promise<void>;
+  busy: boolean;
+}
+
+export function JobExecutionCard({
+  job,
+  category,
+  onStartTravel,
+  onVerifyOtp,
+  onComplete,
+  busy,
+}: JobExecutionCardProps) {
+  const [otpInput, setOtpInput] = useState('');
+  const [partsCost, setPartsCost] = useState(
+    job.pricing.sparePartsCost ? String(job.pricing.sparePartsCost) : ''
+  );
+  const [partsNote, setPartsNote] = useState(job.pricing.sparePartsNote || '');
+
+  const parsedParts = Math.max(0, Math.round(Number(partsCost) || 0));
+  const projectedTotal =
+    job.pricing.standardServiceCharge + parsedParts + job.pricing.platformFee;
+
+  return (
+    <Card className="p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-heading text-xs font-bold text-[#2563EB] tabular-nums">
+              {job.id}
+            </span>
+            <Badge
+              variant={
+                job.status === 'IN_PROGRESS'
+                  ? 'emerald'
+                  : job.status === 'ON_THE_WAY'
+                  ? 'blue'
+                  : 'amber'
+              }
+            >
+              {job.status.replaceAll('_', ' ')}
+            </Badge>
+            <span className="text-xs font-medium text-slate-500">
+              {category?.name} • {job.scheduledSlot}
+            </span>
+          </div>
+          <h3 className="mt-1.5 font-heading text-lg font-bold text-slate-900">
+            {job.problemSummary}
+          </h3>
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-600">
+            <MapPin className="h-3.5 w-3.5 text-[#2563EB]" />
+            <span>
+              {job.customerName} • {job.address}
+            </span>
+          </p>
+        </div>
+
+        <Link
+          href={`/bookings/${job.id}`}
+          className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+        >
+          <span>Customer Tracker</span>
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+
+      {/* Step A: Assigned -> On the Way */}
+      {job.status === 'ASSIGNED' && (
+        <div className="mt-4 flex flex-col items-start justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/50 p-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-sm font-bold text-slate-900">
+              Ready to dispatch?
+            </p>
+            <p className="text-xs text-slate-600">
+              Starts live radar tracking on the customer&apos;s booking screen.
+            </p>
+          </div>
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.97 }}
+            disabled={busy}
+            onClick={() => onStartTravel(job.id)}
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2563EB] px-5 text-sm font-semibold text-white shadow-xs hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
+          >
+            <Navigation className="h-4 w-4" />
+            <span>{busy ? 'Updating...' : 'Start Travel (On the Way)'}</span>
+          </motion.button>
+        </div>
+      )}
+
+      {/* Step B: On the Way -> Verify 4-digit Safety OTP */}
+      {job.status === 'ON_THE_WAY' && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void onVerifyOtp(job.id, otpInput);
+          }}
+          className="mt-4 space-y-3 rounded-xl border border-blue-200 bg-blue-50/40 p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <KeyRound className="h-4.5 w-4.5 text-[#2563EB]" />
+              <p className="text-sm font-bold text-slate-900">
+                Enter Customer&apos;s 4-Digit Safety Start OTP
+              </p>
+            </div>
+            <span className="text-[11px] font-medium text-slate-500">
+              Demo tip: View OTP on{' '}
+              <Link
+                href={`/bookings/${job.id}`}
+                className="font-semibold text-[#2563EB] underline"
+              >
+                {job.id} tracker
+              </Link>
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-2.5 sm:flex-row">
+            <Input
+              value={otpInput}
+              onChange={(e) =>
+                setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 4))
+              }
+              placeholder="4-digit OTP (e.g. 4829)"
+              maxLength={4}
+              inputMode="numeric"
+              aria-label="4-digit Safety Start OTP"
+              className="font-heading text-base font-bold tracking-[0.25em] tabular-nums sm:max-w-52"
+              required
+            />
+            <motion.button
+              type="submit"
+              whileTap={{ scale: 0.97 }}
+              disabled={busy || otpInput.length !== 4}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>{busy ? 'Verifying...' : 'Verify OTP & Start Job'}</span>
+            </motion.button>
+          </div>
+        </form>
+      )}
+
+      {/* Step C: In Progress -> Spare Parts & Complete */}
+      {job.status === 'IN_PROGRESS' && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void onComplete(job.id, parsedParts, partsNote);
+          }}
+          className="mt-4 space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm font-bold text-emerald-900">
+              <Wrench className="h-4 w-4 text-[#10B981]" />
+              <span>OTP Verified • Repair in Progress</span>
+            </div>
+            <Badge variant="emerald">Inspection Fee Waived</Badge>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Optional Spare Parts Cost (₹)
+              </label>
+              <Input
+                type="number"
+                min={0}
+                value={partsCost}
+                onChange={(e) => setPartsCost(e.target.value)}
+                placeholder="0"
+                aria-label="Spare parts cost"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Spare Parts Item Note
+              </label>
+              <Input
+                value={partsNote}
+                onChange={(e) => setPartsNote(e.target.value)}
+                placeholder="e.g., Capacitor 45mfd / Brass valve"
+                aria-label="Spare parts note"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-emerald-200/70 pt-3">
+            <div className="text-xs text-slate-600">
+              <span>Standard Labor ₹{job.pricing.standardServiceCharge}</span>
+              <span> + Parts ₹{parsedParts}</span>
+              <span> + Platform ₹{job.pricing.platformFee} = </span>
+              <strong className="font-heading text-base text-slate-900">
+                <AnimatedNumber value={projectedTotal} prefix="₹" />
+              </strong>
+            </div>
+
+            <motion.button
+              type="submit"
+              whileTap={{ scale: 0.97 }}
+              disabled={busy}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#10B981] px-5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#059669] disabled:opacity-50 cursor-pointer"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              <span>{busy ? 'Finalizing...' : 'Mark Completed'}</span>
+            </motion.button>
+          </div>
+        </form>
+      )}
+    </Card>
+  );
+}

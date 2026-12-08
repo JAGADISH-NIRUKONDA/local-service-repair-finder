@@ -1,0 +1,330 @@
+'use client';
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import {
+  AppSnapshot,
+  Booking,
+  KycStatus,
+} from '@/lib/types';
+
+interface ToastMessage {
+  id: string;
+  title: string;
+  description?: string;
+  variant?: 'default' | 'success' | 'error';
+}
+
+interface LiveSyncContextValue {
+  snapshot: AppSnapshot | null;
+  loading: boolean;
+  connected: boolean;
+  activeTechnicianId: string;
+  setActiveTechnicianId: (id: string) => void;
+  refresh: () => Promise<void>;
+  notify: (toast: Omit<ToastMessage, 'id'>) => void;
+  createBooking: (payload: {
+    customerName?: string;
+    customerPhone?: string;
+    categoryId: string;
+    technicianId: string;
+    problemSummary: string;
+    scheduledSlot: string;
+    address: string;
+    landmark?: string;
+  }) => Promise<Booking>;
+  updateBookingAction: (
+    bookingId: string,
+    payload: {
+      action:
+        | 'ACCEPT'
+        | 'DECLINE'
+        | 'ON_THE_WAY'
+        | 'VERIFY_OTP'
+        | 'COMPLETE'
+        | 'UPDATE_PARTS';
+      otp?: string;
+      sparePartsCost?: number;
+      sparePartsNote?: string;
+      technicianId?: string;
+    }
+  ) => Promise<Booking>;
+  toggleTechnicianOnline: (technicianId: string, isOnline: boolean) => Promise<void>;
+  updateTechnicianKyc: (technicianId: string, kycStatus: KycStatus) => Promise<void>;
+  updateCategoryRate: (
+    categoryId: string,
+    baseInspectionFee: number,
+    standardServiceCharge?: number
+  ) => Promise<void>;
+  resolveDispute: (disputeId: string, status: 'RESOLVED' | 'REFUNDED') => Promise<void>;
+}
+
+const LiveSyncContext = createContext<LiveSyncContextValue | null>(null);
+
+export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
+  const [snapshot, setSnapshot] = useState<AppSnapshot | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [connected, setConnected] = useState(false);
+  const [activeTechnicianId, setActiveTechnicianId] = useState('tech-vikram');
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const channelRef = useRef<BroadcastChannel | null>(null);
+
+  const notify = useCallback((toast: Omit<ToastMessage, 'id'>) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts((prev) => [...prev, { ...toast, id }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3800);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    try {
+      const res = await fetch('/api/bootstrap', { cache: 'no-store' });
+      if (res.ok) {
+        const data = (await res.json()) as AppSnapshot;
+        setSnapshot(data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch snapshot:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const broadcastSync = useCallback(() => {
+    try {
+      channelRef.current?.postMessage({ type: 'sync', ts: Date.now() });
+    } catch {
+      // BroadcastChannel unavailable
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel('fixtrust-live-sync');
+      ch.onmessage = () => {
+        void refresh();
+      };
+      channelRef.current = ch;
+    }
+
+    const eventSource = new EventSource('/api/events');
+    eventSource.addEventListener('connected', () => {
+      setConnected(true);
+    });
+    eventSource.addEventListener('sync', () => {
+      void refresh();
+    });
+    eventSource.onerror = () => {
+      setConnected(false);
+    };
+
+    const fallbackInterval = setInterval(() => {
+      void refresh();
+    }, 8000);
+
+    return () => {
+      eventSource.close();
+      channelRef.current?.close();
+      clearInterval(fallbackInterval);
+    };
+  }, [refresh]);
+
+  const createBooking = useCallback(
+    async (payload: {
+      customerName?: string;
+      customerPhone?: string;
+      categoryId: string;
+      technicianId: string;
+      problemSummary: string;
+      scheduledSlot: string;
+      address: string;
+      landmark?: string;
+    }) => {
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Could not create booking');
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      broadcastSync();
+      return data.booking as Booking;
+    },
+    [broadcastSync]
+  );
+
+  const updateBookingAction = useCallback(
+    async (
+      bookingId: string,
+      payload: {
+        action:
+          | 'ACCEPT'
+          | 'DECLINE'
+          | 'ON_THE_WAY'
+          | 'VERIFY_OTP'
+          | 'COMPLETE'
+          | 'UPDATE_PARTS';
+        otp?: string;
+        sparePartsCost?: number;
+        sparePartsNote?: string;
+        technicianId?: string;
+      }
+    ) => {
+      const res = await fetch(`/api/bookings/${bookingId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Could not update booking');
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      broadcastSync();
+      return data.booking as Booking;
+    },
+    [broadcastSync]
+  );
+
+  const toggleTechnicianOnline = useCallback(
+    async (technicianId: string, isOnline: boolean) => {
+      const res = await fetch('/api/technicians', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ technicianId, isOnline }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update availability');
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      broadcastSync();
+    },
+    [broadcastSync]
+  );
+
+  const updateTechnicianKyc = useCallback(
+    async (technicianId: string, kycStatus: KycStatus) => {
+      const res = await fetch('/api/technicians', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ technicianId, kycStatus }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update KYC status');
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      broadcastSync();
+    },
+    [broadcastSync]
+  );
+
+  const updateCategoryRate = useCallback(
+    async (
+      categoryId: string,
+      baseInspectionFee: number,
+      standardServiceCharge?: number
+    ) => {
+      const res = await fetch('/api/categories', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          categoryId,
+          baseInspectionFee,
+          standardServiceCharge,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update category fee');
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      broadcastSync();
+    },
+    [broadcastSync]
+  );
+
+  const resolveDispute = useCallback(
+    async (disputeId: string, status: 'RESOLVED' | 'REFUNDED') => {
+      const res = await fetch('/api/disputes', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ disputeId, status }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update dispute');
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      broadcastSync();
+    },
+    [broadcastSync]
+  );
+
+  return (
+    <LiveSyncContext.Provider
+      value={{
+        snapshot,
+        loading,
+        connected,
+        activeTechnicianId,
+        setActiveTechnicianId,
+        refresh,
+        notify,
+        createBooking,
+        updateBookingAction,
+        toggleTechnicianOnline,
+        updateTechnicianKyc,
+        updateCategoryRate,
+        resolveDispute,
+      }}
+    >
+      {children}
+
+      {/* Floating Toast Stack */}
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed right-4 top-20 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
+      >
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            className={`pointer-events-auto rounded-xl border px-4 py-3 shadow-lg backdrop-blur-md transition-all ${
+              toast.variant === 'error'
+                ? 'border-red-200 bg-red-50/95 text-red-900'
+                : toast.variant === 'success'
+                ? 'border-emerald-200 bg-emerald-50/95 text-emerald-950'
+                : 'border-slate-200 bg-white/95 text-slate-900'
+            }`}
+          >
+            <p className="text-sm font-semibold">{toast.title}</p>
+            {toast.description && (
+              <p className="mt-0.5 text-xs opacity-80">{toast.description}</p>
+            )}
+          </div>
+        ))}
+      </div>
+    </LiveSyncContext.Provider>
+  );
+}
+
+export function useLiveSync() {
+  const ctx = useContext(LiveSyncContext);
+  if (!ctx) {
+    throw new Error('useLiveSync must be used inside LiveSyncProvider');
+  }
+  return ctx;
+}

@@ -1,0 +1,183 @@
+'use client';
+
+import { motion } from 'framer-motion';
+import {
+  BadgeCheck,
+  Clock,
+  MapPin,
+  ShieldCheck,
+  Star,
+  Briefcase,
+} from 'lucide-react';
+import { ServiceCategory, Technician } from '@/lib/types';
+import { AnimatedNumber } from '@/components/shared/AnimatedNumber';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+
+interface ProviderListProps {
+  technicians: Technician[];
+  categories: ServiceCategory[];
+  selectedCategoryId: string | 'all';
+  onBook: (technician: Technician, category: ServiceCategory) => void;
+}
+
+const listVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.05,
+    },
+  },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] as const },
+  },
+};
+
+export function ProviderList({
+  technicians,
+  categories,
+  selectedCategoryId,
+  onBook,
+}: ProviderListProps) {
+  if (technicians.length === 0) {
+    return (
+      <Card className="p-8 text-center">
+        <p className="font-heading text-base font-bold text-slate-900">
+          No matching verified technicians found
+        </p>
+        <p className="mt-1 text-sm text-slate-500">
+          Try clearing your search filter or choosing another service category.
+        </p>
+      </Card>
+    );
+  }
+
+  return (
+    <motion.div
+      key={`${selectedCategoryId}-${technicians.map((t) => t.id).join(',')}`}
+      variants={listVariants}
+      initial="hidden"
+      animate="visible"
+      className="grid gap-4 md:grid-cols-2"
+    >
+      {technicians.map((tech) => {
+        const primaryCategory =
+          (selectedCategoryId !== 'all'
+            ? categories.find((c) => c.id === selectedCategoryId)
+            : undefined) ||
+          categories.find((c) => c.id === tech.categoryIds[0]) ||
+          categories[0];
+
+        return (
+          <motion.div key={tech.id} variants={itemVariants}>
+            <Card className="flex h-full flex-col justify-between p-5 transition-shadow hover:shadow-md">
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3.5">
+                    <div
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl font-heading text-sm font-bold text-white shadow-xs"
+                      style={{ backgroundColor: tech.accentColor }}
+                    >
+                      {tech.avatarInitials}
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h3 className="font-heading text-base font-bold text-slate-900">
+                          {tech.name}
+                        </h3>
+                        <Badge variant="emerald" className="gap-1 px-2 py-0.5">
+                          <BadgeCheck className="h-3.5 w-3.5" />
+                          Verified
+                        </Badge>
+                      </div>
+                      <p className="mt-0.5 text-xs font-medium text-slate-500">
+                        {tech.specialty}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                        <span className="inline-flex items-center gap-1 font-semibold text-amber-600 tabular-nums">
+                          <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
+                          {tech.rating.toFixed(1)}
+                        </span>
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Briefcase className="h-3.5 w-3.5 text-slate-400" />
+                          {tech.completedJobs} jobs
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-slate-700">
+                          <MapPin className="h-3.5 w-3.5 text-[#2563EB]" />
+                          <AnimatedNumber
+                            value={tech.distanceKm}
+                            decimals={1}
+                            suffix=" km"
+                          />
+                        </span>
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Clock className="h-3.5 w-3.5 text-slate-400" />
+                          {tech.etaMinutes} min
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <Badge variant={tech.isOnline ? 'emerald' : 'slate'}>
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        tech.isOnline ? 'bg-[#10B981]' : 'bg-slate-400'
+                      }`}
+                    />
+                    {tech.isOnline ? 'Available' : 'Offline'}
+                  </Badge>
+                </div>
+
+                {/* Transparent Upfront Fee Box */}
+                <div className="mt-4 flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-slate-50/80 px-3.5 py-2.5">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      Fixed Base Inspection Fee
+                    </p>
+                    <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-[#059669]">
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      Waived if repair proceeds
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-heading text-xl font-extrabold text-slate-900">
+                      <AnimatedNumber
+                        value={primaryCategory.baseInspectionFee}
+                        prefix="₹"
+                      />
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {primaryCategory.name}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between gap-3 pt-1">
+                <span className="truncate text-xs text-slate-500">
+                  Serves {tech.area}
+                </span>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.97 }}
+                  disabled={!tech.isOnline}
+                  onClick={() => onBook(tech, primaryCategory)}
+                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] px-5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-colors hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer"
+                >
+                  {tech.isOnline ? 'Book in 2 Taps' : 'Currently Offline'}
+                </motion.button>
+              </div>
+            </Card>
+          </motion.div>
+        );
+      })}
+    </motion.div>
+  );
+}
