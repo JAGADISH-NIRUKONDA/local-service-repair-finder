@@ -9,6 +9,7 @@ import {
   KeyRound,
   MapPin,
   Navigation,
+  Phone,
   ShieldCheck,
   Wrench,
 } from 'lucide-react';
@@ -83,13 +84,25 @@ export function JobExecutionCard({
           </p>
         </div>
 
-        <Link
-          href={`/bookings/${job.id}`}
-          className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-        >
-          <span>Customer Tracker</span>
-          <ArrowUpRight className="h-3.5 w-3.5" />
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link
+            href={`/bookings/${job.id}`}
+            className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            <span>Customer Tracker</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+          {job.customerPhone.trim() && (
+            <a
+              href={`tel:${job.customerPhone}`}
+              aria-label={`Call customer ${job.customerName}`}
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+            >
+              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Call</span>
+            </a>
+          )}
+        </div>
       </div>
 
       {/* Step A: Assigned -> On the Way */}
