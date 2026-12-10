@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
+  ArrowUp,
   CheckCircle2,
   Clock,
   Smile,
@@ -33,6 +34,7 @@ const EMPTY_TECHNICIANS: Technician[] = [];
 export default function CustomerDiscoveryPage() {
   const { snapshot, loading } = useLiveSync();
   const [timeGreeting, setTimeGreeting] = useState<string | null>(null);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [bookingTarget, setBookingTarget] = useState<{
@@ -46,6 +48,19 @@ export default function CustomerDiscoveryPage() {
   const customerName = bookings
     .find((booking) => booking.customerName.trim())
     ?.customerName.trim();
+
+  useEffect(() => {
+    const updateVisibility = () => {
+      const shouldShow = window.scrollY > 400;
+      setShowBackToTop((current) =>
+        current === shouldShow ? current : shouldShow
+      );
+    };
+
+    updateVisibility();
+    window.addEventListener('scroll', updateVisibility, { passive: true });
+    return () => window.removeEventListener('scroll', updateVisibility);
+  }, []);
 
   useEffect(() => {
     const updateGreeting = () => {
@@ -299,6 +314,25 @@ export default function CustomerDiscoveryPage() {
         category={bookingTarget?.category ?? null}
         initialProblem={searchQuery}
       />
+      {showBackToTop && (
+        <button
+          type="button"
+          aria-label="Back to top"
+          title="Back to top"
+          onClick={() =>
+            window.scrollTo({
+              top: 0,
+              behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
+                .matches
+                ? 'auto'
+                : 'smooth',
+            })
+          }
+          className="fixed bottom-24 right-4 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-blue-200 bg-white text-[#2563EB] shadow-md transition-colors hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 motion-reduce:transition-none sm:right-6"
+        >
+          <ArrowUp className="h-5 w-5" aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }
