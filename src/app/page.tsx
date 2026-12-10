@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  ArrowDown,
   ArrowRight,
   CheckCircle2,
   Clock,
@@ -18,6 +19,7 @@ import { ProviderList } from '@/components/customer/ProviderList';
 import { BookingModal } from '@/components/customer/BookingModal';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 
 const KEYWORD_CATEGORY_MAP: Record<string, string[]> = {
   plumber: ['tap', 'leak', 'pipe', 'sink', 'drain', 'flush', 'toilet', 'water', 'plumb'],
@@ -157,6 +159,26 @@ export default function CustomerDiscoveryPage() {
               inspection fee upfront, and verify arrival with a 4-digit Safety
               Start OTP.
             </p>
+            <Button
+              type="button"
+              size="sm"
+              className="mt-1"
+              onClick={() => {
+                const categoriesSection = document.getElementById('service-categories');
+                if (!categoriesSection) return;
+
+                categoriesSection.scrollIntoView({
+                  behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                    ? 'auto'
+                    : 'smooth',
+                  block: 'start',
+                });
+              }}
+              aria-label="Explore service categories"
+            >
+              <ArrowDown className="h-4 w-4" aria-hidden="true" />
+              Explore Services
+            </Button>
           </div>
 
           <div className="flex flex-wrap gap-3 text-xs font-medium text-slate-600">
@@ -185,11 +207,13 @@ export default function CustomerDiscoveryPage() {
       </section>
 
       {/* Visual Category Grid */}
-      <CategoryGrid
-        categories={categories}
-        selectedCategoryId={selectedCategoryId}
-        onSelect={setSelectedCategoryId}
-      />
+      <div id="service-categories" className="scroll-mt-24">
+        <CategoryGrid
+          categories={categories}
+          selectedCategoryId={selectedCategoryId}
+          onSelect={setSelectedCategoryId}
+        />
+      </div>
 
       {/* Provider Discovery List */}
       <section className="space-y-4">
