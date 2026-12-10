@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { CategoryIconName, ServiceCategory } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 const ICON_MAP: Record<CategoryIconName, React.ElementType> = {
   Wrench,
@@ -36,9 +37,18 @@ export function CategoryGrid({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="font-heading text-sm font-semibold uppercase tracking-wider text-slate-500">
-          Select Service Category
-        </h2>
+        <div className="flex items-center gap-2">
+          <h2 className="font-heading text-sm font-semibold uppercase tracking-wider text-slate-500">
+            Select Service Category
+          </h2>
+          <Badge
+            variant="blue"
+            aria-label={`${categories.length} available service categories`}
+            className="px-2 py-0.5 text-[10px] tabular-nums"
+          >
+            {categories.length}
+          </Badge>
+        </div>
         {selectedCategoryId !== 'all' && (
           <button
             type="button"
