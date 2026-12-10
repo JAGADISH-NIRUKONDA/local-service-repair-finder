@@ -24,8 +24,10 @@ export function ProblemSearchBar({ value, onChange }: ProblemSearchBarProps) {
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          maxLength={100}
           placeholder='Describe your issue in plain words (e.g., "Tap leaking", "Fan not spinning")...'
           aria-label="Describe your repair problem"
+          aria-describedby="problem-search-character-count"
           className="h-13 w-full rounded-2xl border border-[#E2E8F0] bg-white pl-12 pr-11 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none focus:ring-4 focus:ring-[#2563EB]/10 sm:text-base"
         />
         {value && (
@@ -38,6 +40,17 @@ export function ProblemSearchBar({ value, onChange }: ProblemSearchBarProps) {
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
+      </div>
+
+      <div className="flex justify-end">
+        <span
+          id="problem-search-character-count"
+          aria-live="polite"
+          aria-atomic="true"
+          className="text-right text-[11px] font-medium text-slate-400 tabular-nums"
+        >
+          {value.length}/100
+        </span>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
