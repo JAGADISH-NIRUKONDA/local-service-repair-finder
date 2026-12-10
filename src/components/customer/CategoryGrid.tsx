@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   Hammer,
   Refrigerator,
@@ -31,6 +31,8 @@ export function CategoryGrid({
   selectedCategoryId,
   onSelect,
 }: CategoryGridProps) {
+  const shouldReduceMotion = useReducedMotion();
+
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
@@ -49,11 +51,13 @@ export function CategoryGrid({
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <button
+        <motion.button
           type="button"
           onClick={() => onSelect('all')}
+          whileHover={shouldReduceMotion === false ? { y: -2 } : undefined}
+          transition={{ type: 'spring', stiffness: 400, damping: 32 }}
           className={cn(
-            'relative flex flex-col items-start justify-between rounded-2xl border p-4 text-left transition-colors cursor-pointer',
+            'relative flex flex-col items-start justify-between rounded-2xl border p-4 text-left transition-[box-shadow,border-color,background-color] duration-200 motion-reduce:transition-none hover:shadow-md cursor-pointer',
             selectedCategoryId === 'all'
               ? 'border-[#2563EB] bg-blue-50/40'
               : 'border-[#E2E8F0] bg-white hover:border-slate-300'
@@ -75,19 +79,21 @@ export function CategoryGrid({
             </p>
             <p className="mt-0.5 text-xs text-slate-500">Top pros near you</p>
           </div>
-        </button>
+        </motion.button>
 
         {categories.map((cat) => {
           const Icon = ICON_MAP[cat.icon] || Wrench;
           const isSelected = selectedCategoryId === cat.id;
 
           return (
-            <button
+            <motion.button
               key={cat.id}
               type="button"
               onClick={() => onSelect(isSelected ? 'all' : cat.id)}
+              whileHover={shouldReduceMotion === false ? { y: -2 } : undefined}
+              transition={{ type: 'spring', stiffness: 400, damping: 32 }}
               className={cn(
-                'relative flex flex-col items-start justify-between rounded-2xl border p-4 text-left transition-colors cursor-pointer',
+                'relative flex flex-col items-start justify-between rounded-2xl border p-4 text-left transition-[box-shadow,border-color,background-color] duration-200 motion-reduce:transition-none hover:shadow-md cursor-pointer',
                 isSelected
                   ? 'border-[#2563EB]'
                   : 'border-[#E2E8F0] bg-white hover:border-slate-300'
@@ -123,7 +129,7 @@ export function CategoryGrid({
                   ETA ~{cat.avgEtaMinutes}m
                 </p>
               </div>
-            </button>
+            </motion.button>
           );
         })}
       </div>
