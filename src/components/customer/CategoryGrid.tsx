@@ -99,6 +99,7 @@ export function CategoryGrid({
             <motion.button
               key={cat.id}
               type="button"
+              title={cat.name}
               onClick={() => onSelect(isSelected ? 'all' : cat.id)}
               whileHover={shouldReduceMotion === false ? { y: -2 } : undefined}
               transition={{ type: 'spring', stiffness: 400, damping: 32 }}
