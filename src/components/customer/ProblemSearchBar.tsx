@@ -24,6 +24,9 @@ export function ProblemSearchBar({ value, onChange }: ProblemSearchBarProps) {
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && value) onChange('');
+          }}
           maxLength={100}
           placeholder='Describe your issue in plain words (e.g., "Tap leaking", "Fan not spinning")...'
           aria-label="Describe your repair problem"
