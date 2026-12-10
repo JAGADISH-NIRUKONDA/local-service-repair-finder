@@ -5,6 +5,7 @@ import {
   CalendarClock,
   Check,
   MapPin,
+  Phone,
   Radio,
   X,
 } from 'lucide-react';
@@ -161,6 +162,16 @@ export function IncomingJobRadar({
                       <X className="h-4 w-4" />
                       <span>Decline</span>
                     </motion.button>
+                    {job.customerPhone.trim() && (
+                      <a
+                        href={`tel:${job.customerPhone}`}
+                        aria-label={`Call customer ${job.customerName}`}
+                        className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+                      >
+                        <Phone className="h-4 w-4" aria-hidden="true" />
+                        <span>Call</span>
+                      </a>
+                    )}
                   </div>
                 </Card>
               </motion.div>
