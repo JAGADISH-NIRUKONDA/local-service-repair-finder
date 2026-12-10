@@ -1,11 +1,12 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
   CheckCircle2,
   Clock,
+  Smile,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
@@ -26,8 +27,12 @@ const KEYWORD_CATEGORY_MAP: Record<string, string[]> = {
   'appliance-fix': ['washing', 'fridge', 'refrigerator', 'microwave', 'geyser', 'ro', 'machine', 'appliance'],
 };
 
+const EMPTY_CATEGORIES: ServiceCategory[] = [];
+const EMPTY_TECHNICIANS: Technician[] = [];
+
 export default function CustomerDiscoveryPage() {
   const { snapshot, loading } = useLiveSync();
+  const [timeGreeting, setTimeGreeting] = useState<string | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [bookingTarget, setBookingTarget] = useState<{
@@ -35,9 +40,29 @@ export default function CustomerDiscoveryPage() {
     category: ServiceCategory;
   } | null>(null);
 
-  const categories = snapshot?.categories ?? [];
-  const allTechnicians = snapshot?.technicians ?? [];
+  const categories = snapshot?.categories ?? EMPTY_CATEGORIES;
+  const allTechnicians = snapshot?.technicians ?? EMPTY_TECHNICIANS;
   const bookings = snapshot?.bookings ?? [];
+  const customerName = bookings
+    .find((booking) => booking.customerName.trim())
+    ?.customerName.trim();
+
+  useEffect(() => {
+    const updateGreeting = () => {
+      const hour = new Date().getHours();
+      setTimeGreeting(
+        hour < 5 || hour >= 17
+          ? 'Good Evening'
+          : hour < 12
+          ? 'Good Morning'
+          : 'Good Afternoon'
+      );
+    };
+
+    updateGreeting();
+    const interval = window.setInterval(updateGreeting, 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   const matchedCategoryFromSearch = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -114,6 +139,12 @@ export default function CustomerDiscoveryPage() {
       <section className="rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-xs sm:p-8">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-2.5">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#2563EB] sm:text-base">
+              <Smile className="h-4 w-4 shrink-0 text-[#10B981] sm:h-5 sm:w-5" aria-hidden="true" />
+              <p>
+                {timeGreeting ?? 'Welcome'}{customerName ? `, ${customerName}` : ''}
+              </p>
+            </div>
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-[#059669]">
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>Upfront Fixed Inspection Fees • Waived if Repaired</span>
