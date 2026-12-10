@@ -57,7 +57,7 @@ export function CategoryGrid({
           whileHover={shouldReduceMotion === false ? { y: -2 } : undefined}
           transition={{ type: 'spring', stiffness: 400, damping: 32 }}
           className={cn(
-            'relative flex flex-col items-start justify-between rounded-2xl border p-4 text-left transition-[box-shadow,border-color,background-color] duration-200 motion-reduce:transition-none hover:shadow-md cursor-pointer',
+            'group relative flex flex-col items-start justify-between rounded-2xl border p-4 text-left transition-[box-shadow,border-color,background-color] duration-200 motion-reduce:transition-none hover:shadow-md cursor-pointer',
             selectedCategoryId === 'all'
               ? 'border-[#2563EB] bg-blue-50/40'
               : 'border-[#E2E8F0] bg-white hover:border-slate-300'
@@ -71,7 +71,7 @@ export function CategoryGrid({
             />
           )}
           <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-            <Sparkles className="h-5 w-5 text-[#2563EB]" />
+            <Sparkles className="h-5 w-5 text-[#2563EB] transition-transform duration-150 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
           </div>
           <div className="relative z-10 mt-3">
             <p className="font-heading text-sm font-bold text-slate-900">
@@ -93,7 +93,7 @@ export function CategoryGrid({
               whileHover={shouldReduceMotion === false ? { y: -2 } : undefined}
               transition={{ type: 'spring', stiffness: 400, damping: 32 }}
               className={cn(
-                'relative flex flex-col items-start justify-between rounded-2xl border p-4 text-left transition-[box-shadow,border-color,background-color] duration-200 motion-reduce:transition-none hover:shadow-md cursor-pointer',
+                'group relative flex flex-col items-start justify-between rounded-2xl border p-4 text-left transition-[box-shadow,border-color,background-color] duration-200 motion-reduce:transition-none hover:shadow-md cursor-pointer',
                 isSelected
                   ? 'border-[#2563EB]'
                   : 'border-[#E2E8F0] bg-white hover:border-slate-300'
@@ -115,7 +115,7 @@ export function CategoryGrid({
                       : 'bg-slate-100 text-slate-700'
                   )}
                 >
-                  <Icon className="h-5 w-5" />
+                  <Icon className="h-5 w-5 transition-transform duration-150 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
                 </div>
                 <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#059669] tabular-nums">
                   ₹{cat.baseInspectionFee}
