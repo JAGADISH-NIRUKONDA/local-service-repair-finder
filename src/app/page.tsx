@@ -193,6 +193,9 @@ export default function CustomerDiscoveryPage() {
 
       {/* Provider Discovery List */}
       <section className="space-y-4">
+        <p className="sr-only" aria-live="polite" aria-atomic="true">
+          {verifiedTechnicians.length} matching service {verifiedTechnicians.length === 1 ? 'provider' : 'providers'} found.
+        </p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <h2 className="font-heading text-lg font-bold text-slate-900 sm:text-xl">
