@@ -1,11 +1,14 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
   ArrowLeft,
   BadgeCheck,
   CalendarClock,
+  Check,
+  Copy,
   MapPin,
   Phone,
   Star,
@@ -24,6 +27,21 @@ export default function BookingTrackerPage() {
   const params = useParams<{ id: string }>();
   const bookingId = params?.id;
   const { snapshot, loading } = useLiveSync();
+  const [copyStatus, setCopyStatus] = useState<'copied' | 'error' | null>(null);
+
+  const copyBookingId = async (id: string) => {
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard access is unavailable');
+      }
+      await navigator.clipboard.writeText(id);
+      setCopyStatus('copied');
+    } catch {
+      setCopyStatus('error');
+    }
+
+    window.setTimeout(() => setCopyStatus(null), 2200);
+  };
 
   const booking = snapshot?.bookings.find((b) => b.id === bookingId);
   const technician = snapshot?.technicians.find(
@@ -75,10 +93,30 @@ export default function BookingTrackerPage() {
           <ArrowLeft className="h-4 w-4" />
           All Services
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <span className="font-heading text-sm font-bold text-slate-900 tabular-nums">
             Booking #{booking.id}
           </span>
+          <button
+            type="button"
+            onClick={() => void copyBookingId(booking.id)}
+            aria-label={`Copy booking ID ${booking.id}`}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-xs font-semibold text-slate-600 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+          >
+            {copyStatus === 'copied' ? (
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span aria-live="polite">
+              {copyStatus === 'copied' ? 'Copied!' : 'Copy'}
+            </span>
+          </button>
+          {copyStatus === 'error' && (
+            <span role="status" aria-live="polite" className="text-xs text-red-600">
+              Copy failed. Try again.
+            </span>
+          )}
           <Badge
             variant={
               booking.status === 'COMPLETED'
