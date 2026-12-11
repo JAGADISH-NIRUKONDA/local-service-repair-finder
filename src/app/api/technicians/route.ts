@@ -3,6 +3,7 @@ import { getSnapshot, updateTechnician } from '@/lib/store';
 import { KycStatus } from '@/lib/types';
 import { validateAvailabilityUpdate } from '@/lib/providerAvailability';
 import { validateWeeklyWorkingHours } from '@/lib/providerWorkingHours';
+import { validateProviderHolidays } from '@/lib/providerHolidays';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +28,7 @@ export async function PATCH(request: NextRequest) {
       Object.prototype.hasOwnProperty.call(body, 'unavailableUntil') ||
       Object.prototype.hasOwnProperty.call(body, 'unavailabilityReason');
     const hasWorkingHours = Object.prototype.hasOwnProperty.call(body, 'workingHours');
+    const hasHolidays = Object.prototype.hasOwnProperty.call(body, 'holidays');
 
     if (!technicianId) {
       return NextResponse.json(
@@ -46,11 +48,15 @@ export async function PATCH(request: NextRequest) {
     const workingHours = hasWorkingHours
       ? validateWeeklyWorkingHours(body.workingHours)
       : undefined;
+    const holidays = hasHolidays
+      ? validateProviderHolidays(body.holidays)
+      : undefined;
     const technician = updateTechnician(technicianId, {
       isOnline,
       kycStatus,
       availability,
       workingHours,
+      holidays,
     });
     return NextResponse.json({ technician, snapshot: getSnapshot() });
   } catch (err) {

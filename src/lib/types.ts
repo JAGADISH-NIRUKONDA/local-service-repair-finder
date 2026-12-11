@@ -29,6 +29,11 @@ export type WorkingDayKey =
 
 export type WeeklyWorkingHours = Record<WorkingDayKey, WorkingDayHours>;
 
+export interface ProviderHoliday {
+  date: string;
+  reason?: string;
+}
+
 export interface CustomerAccount {
   id: string;
   name: string;
@@ -80,6 +85,7 @@ export interface Technician {
   unavailabilityReason?: string;
   manualAvailabilityEnabled?: boolean;
   workingHours?: WeeklyWorkingHours;
+  holidays?: ProviderHoliday[];
 }
 
 export interface PricingBreakdown {
