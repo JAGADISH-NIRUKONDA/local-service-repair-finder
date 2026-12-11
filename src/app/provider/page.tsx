@@ -10,6 +10,7 @@ import { JobExecutionCard } from '@/components/provider/JobExecutionCard';
 import { ProviderWelcomeGreeting } from '@/components/provider/ProviderWelcomeGreeting';
 import { ProviderProfileSummary } from '@/components/provider/ProviderProfileSummary';
 import { ProviderJobStatistics } from '@/components/provider/ProviderJobStatistics';
+import { ProviderEarningsSummary } from '@/components/provider/ProviderEarningsSummary';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -258,6 +259,8 @@ export default function TechnicianDashboardPage() {
       </ProviderProfileSummary>
 
       <ProviderJobStatistics bookings={bookings} providerId={currentTech.id} />
+
+      <ProviderEarningsSummary bookings={bookings} providerId={currentTech.id} />
 
       {/* Earnings & Rating Summary */}
       <EarningsSummary technician={currentTech} />

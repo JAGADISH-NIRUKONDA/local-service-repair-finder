@@ -1,13 +1,13 @@
 'use client';
 
-import { Briefcase, IndianRupee, Star, TrendingUp } from 'lucide-react';
+import { Briefcase, Star } from 'lucide-react';
 import { Technician } from '@/lib/types';
 import { AnimatedNumber } from '@/components/shared/AnimatedNumber';
 import { Card } from '@/components/ui/card';
 
 export function EarningsSummary({ technician }: { technician: Technician }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2">
       <Card className="p-5">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -42,28 +42,6 @@ export function EarningsSummary({ technician }: { technician: Technician }) {
         </p>
         <p className="mt-1 text-xs text-[#059669] font-medium">
           Top 5% in {technician.area.split('&')[0].trim()}
-        </p>
-      </Card>
-
-      <Card className="p-5">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Weekly Earnings
-          </span>
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-[#10B981]">
-            <IndianRupee className="h-4 w-4" />
-          </div>
-        </div>
-        <p className="mt-3 font-heading text-3xl font-extrabold text-slate-900">
-          <AnimatedNumber
-            value={technician.weeklyEarnings}
-            prefix="₹"
-            indianFormat
-          />
-        </p>
-        <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[#059669]">
-          <TrendingUp className="h-3.5 w-3.5" />
-          Instant payout enabled
         </p>
       </Card>
     </div>
