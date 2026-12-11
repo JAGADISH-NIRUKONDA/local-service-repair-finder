@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Copy,
+  ExternalLink,
   KeyRound,
   MapPin,
   Navigation,
@@ -113,14 +114,26 @@ export function JobExecutionCard({
               <MapPin className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
               <span>{job.customerName} • {job.address}</span>
               {job.address.trim() && (
-                <button
-                  type="button"
-                  aria-label="Copy service address"
-                  onClick={() => void copyServiceAddress()}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
-                >
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                <>
+                  <button
+                    type="button"
+                    aria-label="Copy service address"
+                    onClick={() => void copyServiceAddress()}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+                  >
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.address)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Open in Google Maps"
+                    className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Open in Google Maps</span>
+                  </a>
+                </>
               )}
             </p>
             {addressCopyFeedback && (
