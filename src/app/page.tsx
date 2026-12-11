@@ -22,6 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { matchesServiceAreaQuery } from '@/lib/providerServiceAreas';
+import { isTechnicianAvailable } from '@/lib/providerAvailability';
 
 const KEYWORD_CATEGORY_MAP: Record<string, string[]> = {
   plumber: ['tap', 'leak', 'pipe', 'sink', 'drain', 'flush', 'toilet', 'water', 'plumb'],
@@ -48,6 +49,21 @@ export default function CustomerDiscoveryPage() {
   const categories = snapshot?.categories ?? EMPTY_CATEGORIES;
   const allTechnicians = snapshot?.technicians ?? EMPTY_TECHNICIANS;
   const bookings = snapshot?.bookings ?? [];
+  const availableProviderCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    allTechnicians.forEach((technician) => {
+      if (
+        technician.kycStatus !== 'APPROVED' ||
+        !isTechnicianAvailable(technician)
+      ) {
+        return;
+      }
+      technician.categoryIds.forEach((categoryId) => {
+        counts[categoryId] = (counts[categoryId] ?? 0) + 1;
+      });
+    });
+    return counts;
+  }, [allTechnicians]);
   const popularCategoryId = useMemo(() => {
     const bookingCounts = new Map<string, number>();
     bookings.forEach((booking) => {
@@ -297,6 +313,7 @@ export default function CustomerDiscoveryPage() {
           categories={categories}
           selectedCategoryId={selectedCategoryId}
           popularCategoryId={popularCategoryId}
+          availableProviderCounts={availableProviderCounts}
           onSelect={setSelectedCategoryId}
         />
       </div>
