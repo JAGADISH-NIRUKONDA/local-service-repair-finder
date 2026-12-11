@@ -116,16 +116,29 @@ export default function RegisterPage() {
                 <label htmlFor="register-name" className="mb-1.5 block text-sm font-medium text-slate-700">
                   Full name
                 </label>
-                <Input
-                  id="register-name"
-                  autoComplete="name"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  minLength={2}
-                  maxLength={80}
-                  aria-describedby="register-name-count"
-                  required
-                />
+                <div className="relative">
+                  <Input
+                    id="register-name"
+                    autoComplete="name"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    minLength={2}
+                    maxLength={80}
+                    aria-describedby="register-name-count"
+                    required
+                    className={name ? 'pr-11' : undefined}
+                  />
+                  {name && (
+                    <button
+                      type="button"
+                      aria-label="Clear name"
+                      onClick={() => setName('')}
+                      className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-xl text-slate-500 transition-colors hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2563EB]/40"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
                 <p
                   id="register-name-count"
                   aria-live="off"
