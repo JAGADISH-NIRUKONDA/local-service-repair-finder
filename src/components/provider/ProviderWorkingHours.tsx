@@ -46,6 +46,7 @@ export function ProviderWorkingHours({
 
   const configured = technician.workingHours;
   const configuredDays = WORK_DAYS.filter((day) => configured?.[day.key]?.enabled);
+  const selectedDays = WORK_DAYS.filter((day) => hours[day.key].enabled);
 
   return (
     <section aria-labelledby="provider-working-hours-title" className="space-y-4">
@@ -61,23 +62,48 @@ export function ProviderWorkingHours({
         </div>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="rounded-2xl border border-[#E2E8F0] bg-slate-50 p-4 sm:col-span-2 xl:col-span-3">
+            <h3 className="text-sm font-bold text-slate-900">Working Days</h3>
+            <p className="mt-1 text-xs text-slate-500">Select the days you accept bookings. At least one day is required.</p>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+              {WORK_DAYS.map((day) => (
+                <label
+                  key={day.key}
+                  className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${hours[day.key].enabled ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-[#E2E8F0] bg-white text-slate-600'}`}
+                >
+                  {day.label}
+                  <input
+                    type="checkbox"
+                    checked={hours[day.key].enabled}
+                    onChange={(event) => updateDay(day.key, { enabled: event.target.checked })}
+                    aria-label={`${day.label} working day`}
+                    className="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+                  />
+                </label>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-semibold text-slate-500">Selected:</span>
+              {selectedDays.length ? (
+                selectedDays.map((day) => (
+                  <span key={day.key} className="rounded-full bg-white px-2.5 py-1 font-semibold text-slate-700 ring-1 ring-slate-200">{day.label}</span>
+                ))
+              ) : (
+                <span className="text-amber-700">No days selected</span>
+              )}
+            </div>
+          </div>
+
           {WORK_DAYS.map((day) => {
             const value = hours[day.key];
             return (
               <div key={day.key} className="min-w-0 rounded-2xl border border-[#E2E8F0] p-3.5 sm:p-4">
-                <label className="flex items-center justify-between gap-3">
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-sm font-bold text-slate-900">{day.label}</span>
-                  <span className="flex items-center gap-2 text-xs font-medium text-slate-500">
+                  <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${value.enabled ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
                     {value.enabled ? 'Working' : 'Day off'}
-                    <input
-                      type="checkbox"
-                      checked={value.enabled}
-                      onChange={(event) => updateDay(day.key, { enabled: event.target.checked })}
-                      aria-label={`${day.label} is a working day`}
-                      className="h-4 w-4 rounded border-slate-300 accent-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
-                    />
                   </span>
-                </label>
+                </div>
 
                 {value.enabled ? (
                   <div className="mt-3 space-y-3">

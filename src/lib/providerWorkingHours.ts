@@ -84,6 +84,10 @@ export function validateWeeklyWorkingHours(value: unknown): WeeklyWorkingHours {
     output[key] = normalized;
   }
 
+  if (!DAY_KEYS.some((key) => output[key].enabled)) {
+    throw new Error('Select at least one working day.');
+  }
+
   return output;
 }
 
