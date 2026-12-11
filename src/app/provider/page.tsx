@@ -285,7 +285,9 @@ export default function TechnicianDashboardPage() {
 
       {/* Incoming Job Radar */}
       <IncomingJobRadar
+        key={`incoming-requests-${currentTech.id}`}
         incomingBookings={incomingJobs}
+        providerId={currentTech.id}
         categories={categories}
         isOnline={currentTech.isOnline}
         onAccept={handleAccept}
