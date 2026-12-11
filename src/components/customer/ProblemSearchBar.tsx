@@ -16,6 +16,16 @@ interface ProblemSearchBarProps {
 }
 
 export function ProblemSearchBar({ value, onChange }: ProblemSearchBarProps) {
+  const query = value.trim().toLowerCase();
+  const suggestions = query
+    ? QUICK_PROBLEMS.filter((problem) => {
+        const normalizedProblem = problem.toLowerCase();
+        return normalizedProblem.includes(query) && normalizedProblem !== query;
+      }).slice(0, 3)
+    : [];
+  const visibleProblems =
+    suggestions.length > 0 ? suggestions : QUICK_PROBLEMS;
+
   return (
     <div className="space-y-2.5">
       <div className="relative">
@@ -56,9 +66,15 @@ export function ProblemSearchBar({ value, onChange }: ProblemSearchBarProps) {
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-slate-500">Common fixes:</span>
-        {QUICK_PROBLEMS.map((sample) => {
+      <div
+        role="group"
+        aria-label={suggestions.length > 0 ? 'Search suggestions' : 'Common fixes'}
+        className="flex flex-wrap items-center gap-2"
+      >
+        <span className="text-xs font-medium text-slate-500">
+          {suggestions.length > 0 ? 'Suggestions:' : 'Common fixes:'}
+        </span>
+        {visibleProblems.map((sample) => {
           const active = value.toLowerCase() === sample.toLowerCase();
           return (
             <button
