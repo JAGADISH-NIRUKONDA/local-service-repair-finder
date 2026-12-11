@@ -48,6 +48,23 @@ export default function CustomerDiscoveryPage() {
   const categories = snapshot?.categories ?? EMPTY_CATEGORIES;
   const allTechnicians = snapshot?.technicians ?? EMPTY_TECHNICIANS;
   const bookings = snapshot?.bookings ?? [];
+  const popularCategoryId = useMemo(() => {
+    const bookingCounts = new Map<string, number>();
+    bookings.forEach((booking) => {
+      if (booking.status !== 'DECLINED') {
+        bookingCounts.set(
+          booking.categoryId,
+          (bookingCounts.get(booking.categoryId) ?? 0) + 1
+        );
+      }
+    });
+
+    return categories.reduce<string | null>((popularId, category) => {
+      const currentCount = bookingCounts.get(category.id) ?? 0;
+      const popularCount = popularId ? bookingCounts.get(popularId) ?? 0 : 0;
+      return currentCount > popularCount ? category.id : popularId;
+    }, null);
+  }, [bookings, categories]);
   const upcomingBookings = bookings
     .filter((booking) =>
       ['BOOKED', 'ASSIGNED', 'ON_THE_WAY'].includes(booking.status)
@@ -279,6 +296,7 @@ export default function CustomerDiscoveryPage() {
         <CategoryGrid
           categories={categories}
           selectedCategoryId={selectedCategoryId}
+          popularCategoryId={popularCategoryId}
           onSelect={setSelectedCategoryId}
         />
       </div>

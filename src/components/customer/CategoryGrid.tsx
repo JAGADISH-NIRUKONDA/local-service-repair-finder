@@ -24,12 +24,14 @@ const ICON_MAP: Record<CategoryIconName, React.ElementType> = {
 interface CategoryGridProps {
   categories: ServiceCategory[];
   selectedCategoryId: string | 'all';
+  popularCategoryId: string | null;
   onSelect: (categoryId: string | 'all') => void;
 }
 
 export function CategoryGrid({
   categories,
   selectedCategoryId,
+  popularCategoryId,
   onSelect,
 }: CategoryGridProps) {
   const shouldReduceMotion = useReducedMotion();
@@ -95,6 +97,7 @@ export function CategoryGrid({
         {categories.map((cat) => {
           const Icon = ICON_MAP[cat.icon] || Wrench;
           const isSelected = selectedCategoryId === cat.id;
+          const isPopular = popularCategoryId === cat.id;
 
           return (
             <motion.button
@@ -135,8 +138,13 @@ export function CategoryGrid({
                 </span>
               </div>
               <div className="relative z-10 mt-3">
-                <p className="font-heading text-sm font-bold text-slate-900">
+                <p className="flex items-center gap-1.5 font-heading text-sm font-bold text-slate-900">
                   {cat.name}
+                  {isPopular && (
+                    <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-amber-700">
+                      Popular
+                    </span>
+                  )}
                 </p>
                 <p className="mt-1 text-xs leading-4 text-slate-500">
                   {cat.description}
