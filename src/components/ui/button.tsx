@@ -8,7 +8,10 @@ export interface ButtonProps
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = 'primary', size = 'md', ...props }, ref) => {
+  (
+    { className, variant = 'primary', size = 'md', type = 'button', ...props },
+    ref
+  ) => {
     const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
       primary:
         'bg-[#2563EB] text-white hover:bg-[#1D4ED8] shadow-sm shadow-blue-600/15',
@@ -33,6 +36,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         ref={ref}
+        type={type}
         className={cn(
           'inline-flex items-center justify-center gap-2 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
           variants[variant],

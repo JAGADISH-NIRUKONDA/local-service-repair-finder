@@ -8,12 +8,19 @@ import {
   BookingStatus,
   DatabaseState,
   KycStatus,
+  ProviderHoliday,
+  ProviderServiceArea,
 } from './types';
 import { createSeedData } from './seed';
 import { generateSafetyOtp } from './utils';
 import { hashPassword } from './auth';
 import { CustomerAccount } from './types';
 import { calculateProviderNetEarning } from './providerEarnings';
+import { isTechnicianAvailable, type AvailabilityUpdate } from './providerAvailability';
+import { isBookingWithinWorkingHours, type WeeklyWorkingHours } from './providerWorkingHours';
+import { matchesServiceAreaAddress } from './providerServiceAreas';
+import { isDailyJobCapacityReached, validateDailyJobCapacity } from './providerJobCapacity';
+import { assertCanRespondToIncomingRequest } from './providerIncomingRequests';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
@@ -118,6 +125,11 @@ export function getSnapshot(): AppSnapshot {
 
   return {
     ...snapshotData,
+    technicians: db.technicians.map((technician) => ({
+      ...technician,
+      isOnline: isTechnicianAvailable(technician),
+      manualAvailabilityEnabled: technician.isOnline,
+    })),
     metrics: {
       activeBookings,
       completedBookings,
@@ -176,6 +188,9 @@ export interface CreateBookingInput {
   technicianId: string;
   problemSummary: string;
   scheduledSlot: string;
+  scheduledDate: string;
+  scheduledStartTime: string;
+  scheduledEndTime: string;
   address: string;
   landmark?: string;
 }
@@ -190,6 +205,31 @@ export function createBooking(input: CreateBookingInput): Booking {
   const technician = db.technicians.find((t) => t.id === input.technicianId);
   if (!technician) {
     throw new Error('Selected technician not found');
+  }
+  if (!isTechnicianAvailable(technician)) {
+    throw new Error('This provider is currently unavailable for new bookings. Please choose another provider.');
+  }
+  if (!isBookingWithinWorkingHours(
+    technician,
+    input.scheduledDate,
+    input.scheduledStartTime,
+    input.scheduledEndTime
+  )) {
+    throw new Error('The selected time is outside this provider’s working hours. Please choose another slot.');
+  }
+  if (!matchesServiceAreaAddress(technician, input.address)) {
+    throw new Error('This address is outside the provider’s configured service areas. Please choose another provider.');
+  }
+  if (technician.dailyJobCapacity !== undefined) {
+    // This synchronous capacity check and insertion run in one event-loop turn.
+    if (isDailyJobCapacityReached(
+      db.bookings,
+      technician.id,
+      input.scheduledDate,
+      technician.dailyJobCapacity
+    )) {
+      throw new Error('This provider has reached their job capacity for the selected day. Please choose another time or provider.');
+    }
   }
 
   const maxNum = db.bookings.reduce((max, b) => {
@@ -209,6 +249,9 @@ export function createBooking(input: CreateBookingInput): Booking {
     technicianId: technician.id,
     problemSummary: input.problemSummary.trim() || `${category.name} inspection & repair`,
     scheduledSlot: input.scheduledSlot,
+    scheduledDate: input.scheduledDate,
+    scheduledStartTime: input.scheduledStartTime,
+    scheduledEndTime: input.scheduledEndTime,
     address: input.address.trim(),
     landmark: input.landmark?.trim() || 'Main Gate Security',
     status: 'BOOKED',
@@ -276,10 +319,9 @@ export function updateBooking(
 
   switch (input.action) {
     case 'ACCEPT': {
-      if (input.technicianId) {
-        booking.technicianId = input.technicianId;
-      }
-      const tech = db.technicians.find((t) => t.id === booking.technicianId);
+      assertCanRespondToIncomingRequest(booking, input.technicianId);
+      const tech = db.technicians.find((t) => t.id === input.technicianId);
+      if (!tech) throw new Error('Provider not found.');
       appendTimeline(
         'ASSIGNED',
         `${tech?.name ?? 'Technician'} accepted the job for ${booking.scheduledSlot}`
@@ -288,6 +330,7 @@ export function updateBooking(
     }
 
     case 'DECLINE': {
+      assertCanRespondToIncomingRequest(booking, input.technicianId);
       const tech = db.technicians.find((t) => t.id === booking.technicianId);
       appendTimeline(
         'DECLINED',
@@ -388,7 +431,15 @@ export function updateBooking(
 
 export function updateTechnician(
   technicianId: string,
-  updates: { isOnline?: boolean; kycStatus?: KycStatus }
+  updates: {
+    isOnline?: boolean;
+    kycStatus?: KycStatus;
+    availability?: AvailabilityUpdate;
+    workingHours?: WeeklyWorkingHours;
+    holidays?: ProviderHoliday[];
+    serviceAreas?: ProviderServiceArea[];
+    dailyJobCapacity?: number;
+  }
 ) {
   const db = loadDb();
   const tech = db.technicians.find((t) => t.id === technicianId);
@@ -398,6 +449,24 @@ export function updateTechnician(
 
   if (typeof updates.isOnline === 'boolean') {
     tech.isOnline = updates.isOnline;
+  }
+  if (updates.availability) {
+    tech.isOnline = updates.availability.isOnline;
+    tech.unavailableFrom = updates.availability.unavailableFrom ?? undefined;
+    tech.unavailableUntil = updates.availability.unavailableUntil ?? undefined;
+    tech.unavailabilityReason = updates.availability.unavailabilityReason || undefined;
+  }
+  if (updates.workingHours) {
+    tech.workingHours = updates.workingHours;
+  }
+  if (updates.holidays) {
+    tech.holidays = updates.holidays;
+  }
+  if (updates.serviceAreas) {
+    tech.serviceAreas = updates.serviceAreas;
+  }
+  if (updates.dailyJobCapacity !== undefined) {
+    tech.dailyJobCapacity = validateDailyJobCapacity(updates.dailyJobCapacity);
   }
   if (updates.kycStatus) {
     tech.kycStatus = updates.kycStatus;

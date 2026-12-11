@@ -12,7 +12,10 @@ import {
   AppSnapshot,
   Booking,
   KycStatus,
+  ProviderHoliday,
+  ProviderServiceArea,
 } from '@/lib/types';
+import type { WeeklyWorkingHours } from '@/lib/types';
 
 interface ToastMessage {
   id: string;
@@ -36,6 +39,9 @@ interface LiveSyncContextValue {
     technicianId: string;
     problemSummary: string;
     scheduledSlot: string;
+    scheduledDate: string;
+    scheduledStartTime: string;
+    scheduledEndTime: string;
     address: string;
     landmark?: string;
   }) => Promise<Booking>;
@@ -56,6 +62,17 @@ interface LiveSyncContextValue {
     }
   ) => Promise<Booking>;
   toggleTechnicianOnline: (technicianId: string, isOnline: boolean) => Promise<void>;
+  updateTechnicianAvailability: (input: {
+    technicianId: string;
+    isOnline: boolean;
+    unavailableFrom: string | null;
+    unavailableUntil: string | null;
+    unavailabilityReason: string;
+  }) => Promise<void>;
+  updateTechnicianWorkingHours: (technicianId: string, workingHours: WeeklyWorkingHours) => Promise<void>;
+  updateTechnicianHolidays: (technicianId: string, holidays: ProviderHoliday[]) => Promise<void>;
+  updateTechnicianServiceAreas: (technicianId: string, serviceAreas: ProviderServiceArea[]) => Promise<void>;
+  updateTechnicianJobCapacity: (technicianId: string, capacity: number) => Promise<void>;
   updateTechnicianKyc: (technicianId: string, kycStatus: KycStatus) => Promise<void>;
   updateCategoryRate: (
     categoryId: string,
@@ -166,6 +183,9 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
       technicianId: string;
       problemSummary: string;
       scheduledSlot: string;
+      scheduledDate: string;
+      scheduledStartTime: string;
+      scheduledEndTime: string;
       address: string;
       landmark?: string;
     }) => {
@@ -228,6 +248,97 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || 'Failed to update availability');
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      broadcastSync();
+    },
+    [broadcastSync]
+  );
+
+  const updateTechnicianAvailability = useCallback(
+    async (input: {
+      technicianId: string;
+      isOnline: boolean;
+      unavailableFrom: string | null;
+      unavailableUntil: string | null;
+      unavailabilityReason: string;
+    }) => {
+      const res = await fetch('/api/technicians', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update availability');
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      broadcastSync();
+    },
+    [broadcastSync]
+  );
+
+  const updateTechnicianWorkingHours = useCallback(
+    async (technicianId: string, workingHours: WeeklyWorkingHours) => {
+      const res = await fetch('/api/technicians', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ technicianId, workingHours }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update working hours');
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      broadcastSync();
+    },
+    [broadcastSync]
+  );
+
+  const updateTechnicianHolidays = useCallback(
+    async (technicianId: string, holidays: ProviderHoliday[]) => {
+      const res = await fetch('/api/technicians', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ technicianId, holidays }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update holidays');
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      broadcastSync();
+    },
+    [broadcastSync]
+  );
+
+  const updateTechnicianServiceAreas = useCallback(
+    async (technicianId: string, serviceAreas: ProviderServiceArea[]) => {
+      const res = await fetch('/api/technicians', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ technicianId, serviceAreas }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update service areas');
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      broadcastSync();
+    },
+    [broadcastSync]
+  );
+
+  const updateTechnicianJobCapacity = useCallback(
+    async (technicianId: string, dailyJobCapacity: number) => {
+      const res = await fetch('/api/technicians', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ technicianId, dailyJobCapacity }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update daily job capacity');
       }
       if (data.snapshot) setSnapshot(data.snapshot);
       broadcastSync();
@@ -307,6 +418,11 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
         createBooking,
         updateBookingAction,
         toggleTechnicianOnline,
+        updateTechnicianAvailability,
+        updateTechnicianWorkingHours,
+        updateTechnicianHolidays,
+        updateTechnicianServiceAreas,
+        updateTechnicianJobCapacity,
         updateTechnicianKyc,
         updateCategoryRate,
         resolveDispute,

@@ -11,10 +11,15 @@ import { ProviderProfileSummary } from '@/components/provider/ProviderProfileSum
 import { ProviderJobStatistics } from '@/components/provider/ProviderJobStatistics';
 import { ProviderEarningsSummary } from '@/components/provider/ProviderEarningsSummary';
 import { ProviderPerformanceSummary } from '@/components/provider/ProviderPerformanceSummary';
+import { ProviderAvailabilityManagement } from '@/components/provider/ProviderAvailabilityManagement';
+import { ProviderWorkingHours } from '@/components/provider/ProviderWorkingHours';
+import { ProviderHolidayManagement } from '@/components/provider/ProviderHolidayManagement';
+import { ProviderServiceAreaManagement } from '@/components/provider/ProviderServiceAreaManagement';
+import { ProviderDailyJobCapacity } from '@/components/provider/ProviderDailyJobCapacity';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { Switch } from '@/components/ui/switch';
 import { parseProviderTechnician } from '@/lib/providerProfile';
+import { getProviderIncomingRequests } from '@/lib/providerIncomingRequests';
 
 export default function TechnicianDashboardPage() {
   const {
@@ -23,7 +28,11 @@ export default function TechnicianDashboardPage() {
     activeTechnicianId,
     setActiveTechnicianId,
     refresh,
-    toggleTechnicianOnline,
+    updateTechnicianAvailability,
+    updateTechnicianWorkingHours,
+    updateTechnicianHolidays,
+    updateTechnicianServiceAreas,
+    updateTechnicianJobCapacity,
     updateBookingAction,
     notify,
   } = useLiveSync();
@@ -54,8 +63,9 @@ export default function TechnicianDashboardPage() {
     ? snapshot.categories
     : [];
 
-  // Show all pending BOOKED jobs on the live radar so any customer request can be picked up immediately
-  const incomingJobs = bookings.filter((b) => b.status === 'BOOKED');
+  const incomingJobs = currentTech
+    ? getProviderIncomingRequests(bookings, currentTech.id)
+    : [];
 
   // Show active jobs assigned to the current technician (or any active ASSIGNED/ON_THE_WAY/IN_PROGRESS job)
   const activeExecutionJobs = bookings.filter(
@@ -88,25 +98,6 @@ export default function TechnicianDashboardPage() {
     );
   }
 
-  const handleToggleOnline = async (checked: boolean) => {
-    try {
-      await toggleTechnicianOnline(currentTech.id, checked);
-      notify({
-        title: checked ? 'You are now Online' : 'You are now Offline',
-        description: checked
-          ? 'Receiving incoming local repair requests.'
-          : 'Paused incoming job dispatch.',
-        variant: checked ? 'success' : 'default',
-      });
-    } catch (err) {
-      notify({
-        title: 'Status update failed',
-        description: err instanceof Error ? err.message : 'Please try again',
-        variant: 'error',
-      });
-    }
-  };
-
   const handleAccept = async (bookingId: string) => {
     setBusyJobId(bookingId);
     try {
@@ -133,7 +124,10 @@ export default function TechnicianDashboardPage() {
   const handleDecline = async (bookingId: string) => {
     setBusyJobId(bookingId);
     try {
-      await updateBookingAction(bookingId, { action: 'DECLINE' });
+      await updateBookingAction(bookingId, {
+        action: 'DECLINE',
+        technicianId: currentTech.id,
+      });
       notify({
         title: `Declined ${bookingId}`,
         description: 'Booking status updated.',
@@ -243,20 +237,38 @@ export default function TechnicianDashboardPage() {
           </select>
         </div>
 
-        <div className="flex items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-slate-50 px-4 py-2.5">
-          <div>
-            <p className="text-xs font-bold text-slate-900">
-              {currentTech.isOnline ? 'Online' : 'Offline'}
-            </p>
-            <p className="text-[11px] text-slate-500">Live dispatch status</p>
-          </div>
-          <Switch
-            checked={currentTech.isOnline}
-            onCheckedChange={handleToggleOnline}
-            ariaLabel="Toggle technician online availability"
-          />
-        </div>
       </ProviderProfileSummary>
+
+      <ProviderAvailabilityManagement
+        key={currentTech.id}
+        technician={currentTech}
+        onSave={updateTechnicianAvailability}
+      />
+
+      <ProviderWorkingHours
+        key={`working-hours-${currentTech.id}`}
+        technician={currentTech}
+        onSave={updateTechnicianWorkingHours}
+      />
+
+      <ProviderHolidayManagement
+        key={`holidays-${currentTech.id}`}
+        technician={currentTech}
+        onSave={updateTechnicianHolidays}
+      />
+
+      <ProviderServiceAreaManagement
+        key={`service-areas-${currentTech.id}`}
+        technician={currentTech}
+        onSave={updateTechnicianServiceAreas}
+      />
+
+      <ProviderDailyJobCapacity
+        key={`capacity-${currentTech.id}`}
+        technician={currentTech}
+        bookings={bookings}
+        onSave={updateTechnicianJobCapacity}
+      />
 
       <ProviderJobStatistics bookings={bookings} providerId={currentTech.id} />
 
