@@ -121,23 +121,27 @@ export default function TechnicianDashboardPage() {
     }
   };
 
-  const handleDecline = async (bookingId: string) => {
+  const handleDecline = async (bookingId: string, reason?: string): Promise<boolean> => {
     setBusyJobId(bookingId);
     try {
       await updateBookingAction(bookingId, {
         action: 'DECLINE',
         technicianId: currentTech.id,
+        declineReason: reason,
       });
       notify({
         title: `Declined ${bookingId}`,
-        description: 'Booking status updated.',
+        description: reason ? 'The booking was declined with your reason.' : 'Booking status updated.',
+        variant: 'success',
       });
+      return true;
     } catch (err) {
       notify({
         title: 'Could not decline job',
         description: err instanceof Error ? err.message : 'Error',
         variant: 'error',
       });
+      return false;
     } finally {
       setBusyJobId(null);
     }
