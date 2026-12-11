@@ -22,6 +22,12 @@ import { matchesServiceAreaAddress } from './providerServiceAreas';
 import { isDailyJobCapacityReached, validateDailyJobCapacity } from './providerJobCapacity';
 import { assertCanRespondToIncomingRequest } from './providerIncomingRequests';
 import { validateProviderBookingAcceptance } from './providerBookingAcceptance';
+import {
+  assertCanRequestProviderReschedule,
+  createProviderRescheduleRequest,
+  resolveProviderRescheduleRequest,
+  validateProviderRescheduleSlot,
+} from './providerRescheduling';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
@@ -292,12 +298,19 @@ export interface UpdateBookingInput {
     | 'ON_THE_WAY'
     | 'VERIFY_OTP'
     | 'COMPLETE'
-    | 'UPDATE_PARTS';
+    | 'UPDATE_PARTS'
+    | 'REQUEST_RESCHEDULE'
+    | 'RESPOND_RESCHEDULE';
   otp?: string;
   sparePartsCost?: number;
   sparePartsNote?: string;
   technicianId?: string;
   declineReason?: string;
+  rescheduleDate?: string;
+  rescheduleStartTime?: string;
+  rescheduleEndTime?: string;
+  rescheduleRequestId?: string;
+  rescheduleDecision?: 'APPROVE' | 'REJECT';
 }
 
 export function updateBooking(
@@ -352,6 +365,82 @@ export function updateBooking(
         reason
           ? `${tech.name} declined: ${reason}`
           : `${tech.name} declined due to schedule conflict`
+      );
+      break;
+    }
+
+    case 'REQUEST_RESCHEDULE': {
+      assertCanRequestProviderReschedule(booking, input.technicianId);
+      const provider = db.technicians.find((item) => item.id === input.technicianId);
+      const scheduledDate = input.rescheduleDate;
+      const scheduledStartTime = input.rescheduleStartTime;
+      const scheduledEndTime = input.rescheduleEndTime;
+      if (
+        typeof scheduledDate !== 'string' ||
+        typeof scheduledStartTime !== 'string' ||
+        typeof scheduledEndTime !== 'string'
+      ) {
+        throw new Error('Choose a valid appointment date and time.');
+      }
+      const slot = { scheduledDate, scheduledStartTime, scheduledEndTime };
+      if (
+        booking.scheduledDate === slot.scheduledDate &&
+        booking.scheduledStartTime === slot.scheduledStartTime &&
+        booking.scheduledEndTime === slot.scheduledEndTime
+      ) {
+        throw new Error('Choose a different appointment time.');
+      }
+      validateProviderRescheduleSlot(
+        booking,
+        input.technicianId,
+        provider,
+        db.bookings,
+        slot,
+        new Date(nowIso)
+      );
+      booking.rescheduleRequest = createProviderRescheduleRequest(
+        randomUUID(),
+        slot,
+        nowIso
+      );
+      booking.updatedAt = nowIso;
+      booking.timeline.push({
+        status: booking.status,
+        timestamp: nowIso,
+        note: 'Provider requested a new appointment time: ' +
+          booking.rescheduleRequest.scheduledSlot +
+          '. Awaiting customer approval.',
+      });
+      break;
+    }
+
+    case 'RESPOND_RESCHEDULE': {
+      const request = booking.rescheduleRequest;
+      if (!request || request.status !== 'PENDING') {
+        throw new Error('This rescheduling request is no longer pending.');
+      }
+      if (!input.rescheduleRequestId || request.requestId !== input.rescheduleRequestId) {
+        throw new Error('This rescheduling request is no longer pending.');
+      }
+      if (input.rescheduleDecision !== 'APPROVE' && input.rescheduleDecision !== 'REJECT') {
+        throw new Error('Choose whether to approve or reject the new appointment time.');
+      }
+      if (input.rescheduleDecision === 'APPROVE') {
+        const provider = db.technicians.find((item) => item.id === booking.technicianId);
+        validateProviderRescheduleSlot(
+          booking,
+          booking.technicianId ?? undefined,
+          provider,
+          db.bookings,
+          request,
+          new Date(nowIso)
+        );
+      }
+      resolveProviderRescheduleRequest(
+        booking,
+        input.rescheduleRequestId,
+        input.rescheduleDecision,
+        nowIso
       );
       break;
     }

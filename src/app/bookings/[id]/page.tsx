@@ -26,8 +26,35 @@ import { formatRelativeTime } from '@/lib/utils';
 export default function BookingTrackerPage() {
   const params = useParams<{ id: string }>();
   const bookingId = params?.id;
-  const { snapshot, loading } = useLiveSync();
+  const { snapshot, loading, updateBookingAction } = useLiveSync();
   const [copyStatus, setCopyStatus] = useState<'copied' | 'error' | null>(null);
+  const [rescheduleBusy, setRescheduleBusy] = useState(false);
+  const [rescheduleFeedback, setRescheduleFeedback] = useState<string | null>(null);
+  const [rescheduleError, setRescheduleError] = useState<string | null>(null);
+  const booking = snapshot?.bookings.find((b) => b.id === bookingId);
+
+  const respondToReschedule = async (decision: 'APPROVE' | 'REJECT') => {
+    if (!booking?.rescheduleRequest) return;
+    setRescheduleBusy(true);
+    setRescheduleError(null);
+    setRescheduleFeedback(null);
+    try {
+      await updateBookingAction(booking.id, {
+        action: 'RESPOND_RESCHEDULE',
+        rescheduleRequestId: booking.rescheduleRequest.requestId,
+        rescheduleDecision: decision,
+      });
+      setRescheduleFeedback(
+        decision === 'APPROVE'
+          ? 'New appointment time approved.'
+          : 'The original appointment time remains scheduled.'
+      );
+    } catch (err) {
+      setRescheduleError(err instanceof Error ? err.message : 'Could not update the rescheduling request.');
+    } finally {
+      setRescheduleBusy(false);
+    }
+  };
 
   const copyBookingId = async (id: string) => {
     try {
@@ -43,7 +70,6 @@ export default function BookingTrackerPage() {
     window.setTimeout(() => setCopyStatus(null), 2200);
   };
 
-  const booking = snapshot?.bookings.find((b) => b.id === bookingId);
   const technician = snapshot?.technicians.find(
     (t) => t.id === booking?.technicianId
   );
@@ -132,6 +158,55 @@ export default function BookingTrackerPage() {
           </Badge>
         </div>
       </div>
+
+      {booking.rescheduleRequest && (
+        <Card className="space-y-3 border-blue-100 bg-blue-50/60 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-heading text-base font-bold text-slate-900">Appointment time change</h2>
+            <Badge variant={
+              booking.rescheduleRequest.status === 'APPROVED'
+                ? 'emerald'
+                : booking.rescheduleRequest.status === 'REJECTED'
+                ? 'red'
+                : 'amber'
+            }>
+              {booking.rescheduleRequest.status}
+            </Badge>
+          </div>
+          <p className="text-sm text-slate-700">
+            The provider requested: <strong>{booking.rescheduleRequest.scheduledSlot}</strong>
+          </p>
+          {booking.rescheduleRequest.status === 'PENDING' ? (
+            <>
+              <p className="text-xs text-slate-600">Your current appointment remains scheduled until you approve this change.</p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={rescheduleBusy}
+                  onClick={() => void respondToReschedule('APPROVE')}
+                  className="inline-flex h-10 items-center justify-center rounded-xl bg-[#2563EB] px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {rescheduleBusy ? 'Saving…' : 'Approve new time'}
+                </button>
+                <button
+                  type="button"
+                  disabled={rescheduleBusy}
+                  onClick={() => void respondToReschedule('REJECT')}
+                  className="inline-flex h-10 items-center justify-center rounded-xl border border-[#CBD5E1] bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Keep current time
+                </button>
+              </div>
+            </>
+          ) : booking.rescheduleRequest.status === 'REJECTED' ? (
+            <p className="text-xs text-slate-600">The original appointment time is unchanged.</p>
+          ) : (
+            <p className="text-xs text-slate-600">The appointment has been updated to the approved time.</p>
+          )}
+          {rescheduleFeedback && <p role="status" className="text-xs font-semibold text-emerald-700">{rescheduleFeedback}</p>}
+          {rescheduleError && <p role="alert" className="text-xs font-semibold text-red-700">{rescheduleError}</p>}
+        </Card>
+      )}
 
       {/* 4-Step Animated Progress Tracker */}
       <Card className="p-6">
