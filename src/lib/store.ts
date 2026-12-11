@@ -25,6 +25,7 @@ import { validateProviderBookingAcceptance } from './providerBookingAcceptance';
 import { assertNoProviderJobConflict } from './providerJobConflicts';
 import { assertCanStartProviderTravel } from './providerTravel';
 import { assertCanMarkProviderArrival } from './providerArrival';
+import { assertCanStartProviderRepair } from './providerRepair';
 import {
   assertCanRequestProviderReschedule,
   createProviderRescheduleRequest,
@@ -481,10 +482,9 @@ export function updateBooking(
 
     case 'VERIFY_OTP': {
       const submittedOtp = (input.otp ?? '').trim();
-      if (submittedOtp !== booking.safetyOtp) {
-        throw new Error('Invalid 4-digit Safety OTP. Please check with customer.');
-      }
+      assertCanStartProviderRepair(booking, input.technicianId, submittedOtp);
       booking.otpVerified = true;
+      booking.repairStartedAt = nowIso;
       // Once repair starts, inspection fee is waived in favor of service charge
       const waived = category?.feeWaivedOnRepair ?? true;
       booking.pricing.inspectionWaived = waived;

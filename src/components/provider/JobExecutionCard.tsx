@@ -215,7 +215,7 @@ export function JobExecutionCard({
             </motion.button>
           )}
         </div>
-        <form
+        {job.arrivedAt ? <form
           onSubmit={(e) => {
             e.preventDefault();
             void onVerifyOtp(job.id, otpInput);
@@ -260,10 +260,14 @@ export function JobExecutionCard({
               className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               <ShieldCheck className="h-4 w-4" />
-              <span>{busy ? 'Verifying...' : 'Verify OTP & Start Job'}</span>
+              <span>{busy ? 'Starting repair...' : 'Start Repair'}</span>
             </motion.button>
           </div>
-        </form>
+        </form> : (
+          <p role="status" className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+            Mark your arrival to unlock Start Repair.
+          </p>
+        )}
         </>
       )}
 
@@ -279,10 +283,15 @@ export function JobExecutionCard({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-bold text-emerald-900">
               <Wrench className="h-4 w-4 text-[#10B981]" />
-              <span>OTP Verified • Repair in Progress</span>
+              <span>Repair in Progress</span>
             </div>
             <Badge variant="emerald">Inspection Fee Waived</Badge>
           </div>
+          {job.repairStartedAt && (
+            <p className="text-xs text-emerald-800">
+              Started {formatArrivalTime(job.repairStartedAt)}
+            </p>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
