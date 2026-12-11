@@ -17,6 +17,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { getAvailableBookingSlots, type AvailableBookingSlot } from '@/lib/providerWorkingHours';
+import { isDailyJobCapacityReached } from '@/lib/providerJobCapacity';
 
 interface BookingModalProps {
   open: boolean;
@@ -34,7 +35,7 @@ export function BookingModal({
   initialProblem,
 }: BookingModalProps) {
   const router = useRouter();
-  const { createBooking, notify } = useLiveSync();
+  const { createBooking, notify, snapshot } = useLiveSync();
 
   const [slots, setSlots] = useState<AvailableBookingSlot[]>([]);
   const [selectedSlotId, setSelectedSlotId] = useState('');
@@ -47,20 +48,33 @@ export function BookingModal({
 
   useEffect(() => {
     if (open) {
-      setProblemSummary(
+      setProblemSummary((current) => current ||
         initialProblem.trim() ||
-          (category ? `${category.sampleProblems[0]}` : 'General inspection')
+        (category ? `${category.sampleProblems[0]}` : 'General inspection')
       );
-      const availableSlots = getAvailableBookingSlots(
+      const scheduleSlots = getAvailableBookingSlots(
         technician?.workingHours,
         new Date(),
         7,
         technician?.holidays
       );
+      const availableSlots = scheduleSlots.filter((slot) =>
+        !technician?.dailyJobCapacity ||
+        !isDailyJobCapacityReached(
+          snapshot?.bookings ?? [],
+          technician.id,
+          slot.date,
+          technician.dailyJobCapacity
+        )
+      );
       setSlots(availableSlots);
-      setSelectedSlotId(availableSlots[0]?.id ?? '');
+      setSelectedSlotId((current) =>
+        availableSlots.some((slot) => slot.id === current)
+          ? current
+          : availableSlots[0]?.id ?? ''
+      );
     }
-  }, [open, initialProblem, category, technician]);
+  }, [open, initialProblem, category, technician, snapshot?.bookings]);
 
   if (!technician || !category) return null;
 
@@ -191,7 +205,7 @@ export function BookingModal({
             </div>
           ) : (
             <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
-              No upcoming slots fit this provider’s configured working hours.
+              No upcoming slots fit this provider’s working hours or remaining daily capacity.
             </p>
           )}
         </div>

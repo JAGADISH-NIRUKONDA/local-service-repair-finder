@@ -42,6 +42,12 @@ export function parseProviderTechnician(value: unknown): Technician | null {
     workingHours: parseWeeklyWorkingHours(record.workingHours),
     holidays: parseProviderHolidays(record.holidays),
     serviceAreas: parseProviderServiceAreas(record.serviceAreas),
+    dailyJobCapacity:
+      typeof record.dailyJobCapacity === 'number' &&
+      Number.isSafeInteger(record.dailyJobCapacity) &&
+      record.dailyJobCapacity > 0
+        ? record.dailyJobCapacity
+        : undefined,
     kycStatus: record.kycStatus,
     avatarInitials:
       typeof record.avatarInitials === 'string' ? record.avatarInitials : '',

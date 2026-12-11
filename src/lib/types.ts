@@ -95,6 +95,7 @@ export interface Technician {
   workingHours?: WeeklyWorkingHours;
   holidays?: ProviderHoliday[];
   serviceAreas?: ProviderServiceArea[];
+  dailyJobCapacity?: number;
 }
 
 export interface PricingBreakdown {

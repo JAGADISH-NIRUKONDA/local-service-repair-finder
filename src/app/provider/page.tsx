@@ -15,6 +15,7 @@ import { ProviderAvailabilityManagement } from '@/components/provider/ProviderAv
 import { ProviderWorkingHours } from '@/components/provider/ProviderWorkingHours';
 import { ProviderHolidayManagement } from '@/components/provider/ProviderHolidayManagement';
 import { ProviderServiceAreaManagement } from '@/components/provider/ProviderServiceAreaManagement';
+import { ProviderDailyJobCapacity } from '@/components/provider/ProviderDailyJobCapacity';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { parseProviderTechnician } from '@/lib/providerProfile';
@@ -30,6 +31,7 @@ export default function TechnicianDashboardPage() {
     updateTechnicianWorkingHours,
     updateTechnicianHolidays,
     updateTechnicianServiceAreas,
+    updateTechnicianJobCapacity,
     updateBookingAction,
     notify,
   } = useLiveSync();
@@ -254,6 +256,13 @@ export default function TechnicianDashboardPage() {
         key={`service-areas-${currentTech.id}`}
         technician={currentTech}
         onSave={updateTechnicianServiceAreas}
+      />
+
+      <ProviderDailyJobCapacity
+        key={`capacity-${currentTech.id}`}
+        technician={currentTech}
+        bookings={bookings}
+        onSave={updateTechnicianJobCapacity}
       />
 
       <ProviderJobStatistics bookings={bookings} providerId={currentTech.id} />
