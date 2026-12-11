@@ -182,10 +182,13 @@ export default function TechnicianDashboardPage() {
   const handleStartTravel = async (bookingId: string) => {
     setBusyJobId(bookingId);
     try {
-      await updateBookingAction(bookingId, { action: 'ON_THE_WAY' });
+      await updateBookingAction(bookingId, {
+        action: 'ON_THE_WAY',
+        technicianId: currentTech.id,
+      });
       notify({
-        title: 'En Route Activated',
-        description: 'Live radar pulse is now active on customer tracker.',
+        title: 'Travel started',
+        description: 'The booking is now marked as on the way.',
         variant: 'success',
       });
     } catch (err) {
