@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   BadgeCheck,
   Clock,
+  Heart,
   MapPin,
   ShieldCheck,
   Star,
@@ -15,6 +16,8 @@ import { AnimatedNumber } from '@/components/shared/AnimatedNumber';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
+
+const FAVORITE_PROVIDERS_STORAGE_KEY = 'fixtrust-favorite-providers';
 
 interface ProviderListProps {
   technicians: Technician[];
@@ -50,6 +53,44 @@ export function ProviderList({
 }: ProviderListProps) {
   const [profileTechnician, setProfileTechnician] =
     useState<Technician | null>(null);
+  const [favoriteProviderIds, setFavoriteProviderIds] = useState<string[]>([]);
+  const [favoritesLoaded, setFavoritesLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const savedFavorites = window.localStorage.getItem(
+        FAVORITE_PROVIDERS_STORAGE_KEY
+      );
+      if (!savedFavorites) return;
+
+      const parsed: unknown = JSON.parse(savedFavorites);
+      if (Array.isArray(parsed)) {
+        setFavoriteProviderIds([
+          ...new Set(parsed.filter((id): id is string => typeof id === 'string')),
+        ]);
+      }
+    } catch (error) {
+      console.error('Failed to load favorite providers:', error);
+    } finally {
+      setFavoritesLoaded(true);
+    }
+  }, []);
+
+  const toggleFavorite = (technicianId: string) => {
+    const updatedFavorites = favoriteProviderIds.includes(technicianId)
+      ? favoriteProviderIds.filter((id) => id !== technicianId)
+      : [...favoriteProviderIds, technicianId];
+
+    setFavoriteProviderIds(updatedFavorites);
+    try {
+      window.localStorage.setItem(
+        FAVORITE_PROVIDERS_STORAGE_KEY,
+        JSON.stringify(updatedFavorites)
+      );
+    } catch (error) {
+      console.error('Failed to save favorite providers:', error);
+    }
+  };
 
   if (technicians.length === 0) {
     return (
@@ -80,6 +121,7 @@ export function ProviderList({
             : undefined) ||
           categories.find((c) => c.id === tech.categoryIds[0]) ||
           categories[0];
+        const isFavorite = favoriteProviderIds.includes(tech.id);
 
         return (
           <motion.div key={tech.id} variants={itemVariants}>
@@ -151,14 +193,35 @@ export function ProviderList({
                     </div>
                   </div>
 
-                  <Badge variant={tech.isOnline ? 'emerald' : 'slate'}>
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        tech.isOnline ? 'bg-[#10B981]' : 'bg-slate-400'
-                      }`}
-                    />
-                    {tech.isOnline ? 'Available' : 'Offline'}
-                  </Badge>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Badge variant={tech.isOnline ? 'emerald' : 'slate'}>
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          tech.isOnline ? 'bg-[#10B981]' : 'bg-slate-400'
+                        }`}
+                      />
+                      {tech.isOnline ? 'Available' : 'Offline'}
+                    </Badge>
+                    <button
+                      type="button"
+                      onClick={() => toggleFavorite(tech.id)}
+                      disabled={!favoritesLoaded}
+                      aria-pressed={isFavorite}
+                      aria-label={
+                        isFavorite
+                          ? `Remove ${tech.name} from favorites`
+                          : `Add ${tech.name} to favorites`
+                      }
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-slate-500 transition-colors hover:border-rose-200 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Heart
+                        className={`h-4 w-4 ${
+                          isFavorite ? 'fill-rose-500 text-rose-500' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Transparent Upfront Fee Box */}
