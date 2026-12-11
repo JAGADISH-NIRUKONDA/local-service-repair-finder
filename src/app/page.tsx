@@ -283,6 +283,38 @@ export default function CustomerDiscoveryPage() {
         />
       </div>
 
+      {matchedCategoryObj && matchedCategoryObj.sampleProblems.length > 0 && (
+        <section
+          aria-labelledby="category-issues-title"
+          className="space-y-2"
+        >
+          <h3 id="category-issues-title" className="text-sm font-semibold text-slate-700">
+            Browse {matchedCategoryObj.name} issues
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {matchedCategoryObj.sampleProblems.map((problem) => {
+              const isSelected =
+                searchQuery.toLowerCase() === problem.toLowerCase();
+              return (
+                <button
+                  key={problem}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setSearchQuery(isSelected ? '' : problem)}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 ${
+                    isSelected
+                      ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]'
+                      : 'border-[#E2E8F0] bg-white text-slate-600 hover:border-slate-300'
+                  }`}
+                >
+                  {problem}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Provider Discovery List */}
       <section className="space-y-4">
         <p className="sr-only" aria-live="polite" aria-atomic="true">
