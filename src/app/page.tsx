@@ -239,6 +239,26 @@ export default function CustomerDiscoveryPage() {
         </div>
       </section>
 
+      {categories.some((category) => category.feeWaivedOnRepair) && (
+        <section aria-label="Current promotion">
+          <Card className="flex items-start gap-3 border-emerald-200 bg-gradient-to-r from-emerald-50 to-blue-50 p-4 sm:p-5">
+            <Sparkles
+              className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="text-sm font-bold text-slate-900">
+                Inspection fee waived on eligible repairs
+              </p>
+              <p className="mt-1 text-xs leading-5 text-slate-600">
+                Proceed with an eligible repair after inspection to have its
+                inspection fee waived. Check service details for applicable terms.
+              </p>
+            </div>
+          </Card>
+        </section>
+      )}
+
       <section aria-label="Upcoming booking summary">
         <Card className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>

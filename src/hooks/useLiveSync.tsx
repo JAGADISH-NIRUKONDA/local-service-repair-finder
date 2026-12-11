@@ -59,6 +59,7 @@ interface LiveSyncContextValue {
       sparePartsCost?: number;
       sparePartsNote?: string;
       technicianId?: string;
+      declineReason?: string;
     }
   ) => Promise<Booking>;
   toggleTechnicianOnline: (technicianId: string, isOnline: boolean) => Promise<void>;
@@ -220,6 +221,7 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
         sparePartsCost?: number;
         sparePartsNote?: string;
         technicianId?: string;
+        declineReason?: string;
       }
     ) => {
       const res = await fetch(`/api/bookings/${bookingId}`, {
