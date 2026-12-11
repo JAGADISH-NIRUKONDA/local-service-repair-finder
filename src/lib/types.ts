@@ -10,6 +10,14 @@ export type BookingStatus =
 
 export type KycStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
+export interface CustomerAccount {
+  id: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  createdAt: string;
+}
+
 export type CategoryIconName =
   | 'Wrench'
   | 'Zap'
@@ -107,6 +115,7 @@ export interface CityMetrics {
 }
 
 export interface DatabaseState {
+  users: CustomerAccount[];
   categories: ServiceCategory[];
   technicians: Technician[];
   bookings: Booking[];
@@ -114,6 +123,6 @@ export interface DatabaseState {
   avgResponseMinutes: number;
 }
 
-export interface AppSnapshot extends DatabaseState {
+export interface AppSnapshot extends Omit<DatabaseState, 'users'> {
   metrics: CityMetrics;
 }

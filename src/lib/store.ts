@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
+import { randomUUID } from 'node:crypto';
 import {
   AppSnapshot,
   Booking,
@@ -10,6 +11,8 @@ import {
 } from './types';
 import { createSeedData } from './seed';
 import { generateSafetyOtp } from './utils';
+import { hashPassword } from './auth';
+import { CustomerAccount } from './types';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
@@ -35,7 +38,7 @@ function getGlobalStore(): GlobalStore {
   return globalForStore.__serviceFinderStore;
 }
 
-function persistDb(db: DatabaseState): void {
+function persistDb(db: DatabaseState, throwOnError = false): void {
   try {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -45,6 +48,9 @@ function persistDb(db: DatabaseState): void {
     fs.renameSync(tempPath, DB_PATH);
   } catch (err) {
     console.error('Failed to persist db.json:', err);
+    if (throwOnError) {
+      throw new Error('Could not save the account. Please try again.');
+    }
   }
 }
 
@@ -59,6 +65,7 @@ function loadDb(): DatabaseState {
       const raw = fs.readFileSync(DB_PATH, 'utf-8');
       const parsed = JSON.parse(raw) as DatabaseState;
       if (parsed?.categories?.length && parsed?.technicians?.length) {
+        parsed.users = Array.isArray(parsed.users) ? parsed.users : [];
         store.db = parsed;
         return store.db;
       }
@@ -93,6 +100,7 @@ export function subscribeUpdates(
 
 export function getSnapshot(): AppSnapshot {
   const db = loadDb();
+  const { users: _users, ...snapshotData } = db;
   const activeBookings = db.bookings.filter(
     (b) => b.status !== 'COMPLETED' && b.status !== 'DECLINED'
   ).length;
@@ -108,7 +116,7 @@ export function getSnapshot(): AppSnapshot {
   const openDisputes = db.disputes.filter((d) => d.status === 'OPEN').length;
 
   return {
-    ...db,
+    ...snapshotData,
     metrics: {
       activeBookings,
       completedBookings,
@@ -118,6 +126,41 @@ export function getSnapshot(): AppSnapshot {
       openDisputes,
     },
   };
+}
+
+export class EmailAlreadyRegisteredError extends Error {}
+
+export async function registerCustomerAccount(input: {
+  name: string;
+  email: string;
+  password: string;
+}): Promise<void> {
+  const db = loadDb();
+  const email = input.email.trim().toLowerCase();
+
+  if (db.users.some((user) => user.email === email)) {
+    throw new EmailAlreadyRegisteredError('An account with this email already exists.');
+  }
+
+  const passwordHash = await hashPassword(input.password);
+
+  // Check again after hashing so concurrent requests in this process cannot
+  // create duplicate email accounts.
+  if (db.users.some((user) => user.email === email)) {
+    throw new EmailAlreadyRegisteredError('An account with this email already exists.');
+  }
+
+  const account: CustomerAccount = {
+    id: randomUUID(),
+    name: input.name.trim(),
+    email,
+    passwordHash,
+    createdAt: new Date().toISOString(),
+  };
+  const updatedDb = { ...db, users: [...db.users, account] };
+
+  persistDb(updatedDb, true);
+  db.users = updatedDb.users;
 }
 
 export function getBookingById(id: string): Booking | undefined {

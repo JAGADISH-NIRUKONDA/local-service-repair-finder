@@ -5,6 +5,7 @@ export function createSeedData(): DatabaseState {
   const minsAgo = (m: number) => new Date(now - m * 60_000).toISOString();
 
   return {
+    users: [],
     avgResponseMinutes: 14,
     categories: [
       {
