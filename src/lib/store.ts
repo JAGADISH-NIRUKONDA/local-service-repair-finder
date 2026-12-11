@@ -297,6 +297,7 @@ export interface UpdateBookingInput {
   sparePartsCost?: number;
   sparePartsNote?: string;
   technicianId?: string;
+  declineReason?: string;
 }
 
 export function updateBooking(
@@ -337,10 +338,20 @@ export function updateBooking(
 
     case 'DECLINE': {
       assertCanRespondToIncomingRequest(booking, input.technicianId);
-      const tech = db.technicians.find((t) => t.id === booking.technicianId);
+      const tech = db.technicians.find((t) => t.id === input.technicianId);
+      if (!tech) throw new Error('Provider not found.');
+      if (input.declineReason !== undefined && typeof input.declineReason !== 'string') {
+        throw new Error('Decline reason must be text.');
+      }
+      const reason = input.declineReason?.trim() ?? '';
+      if (reason.length > 250) {
+        throw new Error('Decline reason must be 250 characters or fewer.');
+      }
       appendTimeline(
         'DECLINED',
-        `${tech?.name ?? 'Technician'} declined due to schedule conflict`
+        reason
+          ? `${tech.name} declined: ${reason}`
+          : `${tech.name} declined due to schedule conflict`
       );
       break;
     }
