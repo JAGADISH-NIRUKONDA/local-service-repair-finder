@@ -140,6 +140,7 @@ export default function RegisterPage() {
                     onChange={(event) => setEmail(event.target.value)}
                     maxLength={254}
                     required
+                    aria-describedby="register-email-count"
                     className={email ? 'pr-11' : undefined}
                   />
                   {email && (
@@ -153,6 +154,13 @@ export default function RegisterPage() {
                     </button>
                   )}
                 </div>
+                <p
+                  id="register-email-count"
+                  aria-live="off"
+                  className="mt-1 text-right text-xs text-slate-500"
+                >
+                  Character count: {email.length}/254
+                </p>
               </div>
 
               <div>
