@@ -114,6 +114,17 @@ export interface BookingTimelineEvent {
   note: string;
 }
 
+export interface BookingRescheduleRequest {
+  requestId: string;
+  scheduledDate: string;
+  scheduledStartTime: string;
+  scheduledEndTime: string;
+  scheduledSlot: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  requestedAt: string;
+  respondedAt?: string;
+}
+
 export interface Booking {
   id: string;
   customerName: string;
@@ -125,6 +136,7 @@ export interface Booking {
   scheduledDate?: string;
   scheduledStartTime?: string;
   scheduledEndTime?: string;
+  rescheduleRequest?: BookingRescheduleRequest;
   address: string;
   landmark: string;
   status: BookingStatus;
