@@ -48,6 +48,9 @@ export default function CustomerDiscoveryPage() {
   const categories = snapshot?.categories ?? EMPTY_CATEGORIES;
   const allTechnicians = snapshot?.technicians ?? EMPTY_TECHNICIANS;
   const bookings = snapshot?.bookings ?? [];
+  const recentBookings = [...bookings]
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, 4);
 
   useEffect(() => {
     const updateVisibility = () => {
@@ -272,14 +275,14 @@ export default function CustomerDiscoveryPage() {
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-heading text-base font-bold text-slate-900">
-              Your Bookings & Live Trackers
+              Recent Platform Booking Activity
             </h2>
             <span className="text-xs text-slate-500">
               Click any booking to view real-time progress & OTP
             </span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            {bookings.slice(0, 4).map((booking) => {
+            {recentBookings.map((booking) => {
               const cat = categories.find((c) => c.id === booking.categoryId);
               const tech = allTechnicians.find(
                 (t) => t.id === booking.technicianId
