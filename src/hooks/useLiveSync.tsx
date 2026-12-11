@@ -12,6 +12,7 @@ import {
   AppSnapshot,
   Booking,
   KycStatus,
+  ProviderHoliday,
 } from '@/lib/types';
 import type { WeeklyWorkingHours } from '@/lib/types';
 
@@ -68,6 +69,7 @@ interface LiveSyncContextValue {
     unavailabilityReason: string;
   }) => Promise<void>;
   updateTechnicianWorkingHours: (technicianId: string, workingHours: WeeklyWorkingHours) => Promise<void>;
+  updateTechnicianHolidays: (technicianId: string, holidays: ProviderHoliday[]) => Promise<void>;
   updateTechnicianKyc: (technicianId: string, kycStatus: KycStatus) => Promise<void>;
   updateCategoryRate: (
     categoryId: string,
@@ -290,6 +292,23 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
     [broadcastSync]
   );
 
+  const updateTechnicianHolidays = useCallback(
+    async (technicianId: string, holidays: ProviderHoliday[]) => {
+      const res = await fetch('/api/technicians', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ technicianId, holidays }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update holidays');
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      broadcastSync();
+    },
+    [broadcastSync]
+  );
+
   const updateTechnicianKyc = useCallback(
     async (technicianId: string, kycStatus: KycStatus) => {
       const res = await fetch('/api/technicians', {
@@ -364,6 +383,7 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
         toggleTechnicianOnline,
         updateTechnicianAvailability,
         updateTechnicianWorkingHours,
+        updateTechnicianHolidays,
         updateTechnicianKyc,
         updateCategoryRate,
         resolveDispute,

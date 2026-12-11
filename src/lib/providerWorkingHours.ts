@@ -1,4 +1,5 @@
 import type { Technician, WeeklyWorkingHours, WorkingDayHours } from './types';
+import { isHolidayDate } from './providerHolidays';
 export type { WorkingDayHours, WorkingDayKey, WeeklyWorkingHours } from './types';
 
 export const WORK_DAYS = [
@@ -100,7 +101,7 @@ export function parseWeeklyWorkingHours(value: unknown): WeeklyWorkingHours | un
 }
 
 export function isBookingWithinWorkingHours(
-  technician: Pick<Technician, 'workingHours'>,
+  technician: Pick<Technician, 'workingHours' | 'holidays'>,
   date: string,
   startTime: string,
   endTime: string,
@@ -117,6 +118,7 @@ export function isBookingWithinWorkingHours(
   }
 
   const weekday = new Date(`${date}T00:00:00`).getDay();
+  if (isHolidayDate(technician.holidays, date)) return false;
   const dayKey = WORK_DAYS.find((day) => day.jsDay === weekday)?.key;
   const day = dayKey ? technician.workingHours?.[dayKey] : undefined;
   if (!day?.enabled) return false;
@@ -146,7 +148,8 @@ export interface AvailableBookingSlot {
 export function getAvailableBookingSlots(
   workingHours: WeeklyWorkingHours | undefined,
   now: Date = new Date(),
-  daysAhead = 7
+  daysAhead = 7,
+  holidays?: Technician['holidays']
 ): AvailableBookingSlot[] {
   if (!workingHours) return [];
   const slots: AvailableBookingSlot[] = [];
@@ -155,6 +158,7 @@ export function getAvailableBookingSlots(
     const date = new Date(dayBase);
     date.setDate(dayBase.getDate() + offset);
     const dateKey = formatDateKey(date);
+    if (isHolidayDate(holidays, dateKey)) continue;
     const workDay = WORK_DAYS.find((day) => day.jsDay === date.getDay());
     const day = workDay ? workingHours[workDay.key] : undefined;
     if (!day?.enabled) continue;

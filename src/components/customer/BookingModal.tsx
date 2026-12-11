@@ -51,7 +51,12 @@ export function BookingModal({
         initialProblem.trim() ||
           (category ? `${category.sampleProblems[0]}` : 'General inspection')
       );
-      const availableSlots = getAvailableBookingSlots(technician?.workingHours, new Date());
+      const availableSlots = getAvailableBookingSlots(
+        technician?.workingHours,
+        new Date(),
+        7,
+        technician?.holidays
+      );
       setSlots(availableSlots);
       setSelectedSlotId(availableSlots[0]?.id ?? '');
     }

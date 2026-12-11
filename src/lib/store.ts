@@ -16,6 +16,7 @@ import { CustomerAccount } from './types';
 import { calculateProviderNetEarning } from './providerEarnings';
 import { isTechnicianAvailable, type AvailabilityUpdate } from './providerAvailability';
 import { isBookingWithinWorkingHours, type WeeklyWorkingHours } from './providerWorkingHours';
+import type { ProviderHoliday } from './types';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
@@ -417,6 +418,7 @@ export function updateTechnician(
     kycStatus?: KycStatus;
     availability?: AvailabilityUpdate;
     workingHours?: WeeklyWorkingHours;
+    holidays?: ProviderHoliday[];
   }
 ) {
   const db = loadDb();
@@ -436,6 +438,9 @@ export function updateTechnician(
   }
   if (updates.workingHours) {
     tech.workingHours = updates.workingHours;
+  }
+  if (updates.holidays) {
+    tech.holidays = updates.holidays;
   }
   if (updates.kycStatus) {
     tech.kycStatus = updates.kycStatus;
