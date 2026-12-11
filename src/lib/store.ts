@@ -21,6 +21,7 @@ import { isBookingWithinWorkingHours, type WeeklyWorkingHours } from './provider
 import { matchesServiceAreaAddress } from './providerServiceAreas';
 import { isDailyJobCapacityReached, validateDailyJobCapacity } from './providerJobCapacity';
 import { assertCanRespondToIncomingRequest } from './providerIncomingRequests';
+import { validateProviderBookingAcceptance } from './providerBookingAcceptance';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
@@ -319,12 +320,17 @@ export function updateBooking(
 
   switch (input.action) {
     case 'ACCEPT': {
-      assertCanRespondToIncomingRequest(booking, input.technicianId);
       const tech = db.technicians.find((t) => t.id === input.technicianId);
-      if (!tech) throw new Error('Provider not found.');
+      validateProviderBookingAcceptance(
+        booking,
+        input.technicianId,
+        tech,
+        db.bookings,
+        new Date(nowIso)
+      );
       appendTimeline(
         'ASSIGNED',
-        `${tech?.name ?? 'Technician'} accepted the job for ${booking.scheduledSlot}`
+        `${tech.name} accepted the job for ${booking.scheduledSlot}`
       );
       break;
     }

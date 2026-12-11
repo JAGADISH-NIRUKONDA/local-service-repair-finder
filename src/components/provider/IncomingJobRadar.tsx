@@ -205,7 +205,7 @@ export function IncomingJobRadar({
                       className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                     >
                       <Check className="h-4 w-4" />
-                      <span>{busy ? 'Updating...' : 'Accept Request'}</span>
+                      <span>{busy ? 'Accepting...' : 'Accept Booking'}</span>
                     </motion.button>
 
                     <motion.button
