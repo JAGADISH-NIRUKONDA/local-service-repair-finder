@@ -63,6 +63,7 @@ export function CategoryGrid({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <motion.button
           type="button"
+          aria-pressed={selectedCategoryId === 'all'}
           onClick={() => onSelect('all')}
           whileHover={shouldReduceMotion === false ? { y: -2 } : undefined}
           transition={{ type: 'spring', stiffness: 400, damping: 32 }}
@@ -99,6 +100,7 @@ export function CategoryGrid({
             <motion.button
               key={cat.id}
               type="button"
+              aria-pressed={isSelected}
               title={cat.name}
               onClick={() => onSelect(isSelected ? 'all' : cat.id)}
               whileHover={shouldReduceMotion === false ? { y: -2 } : undefined}
