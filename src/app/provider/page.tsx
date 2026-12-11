@@ -16,6 +16,8 @@ import { ProviderWorkingHours } from '@/components/provider/ProviderWorkingHours
 import { ProviderHolidayManagement } from '@/components/provider/ProviderHolidayManagement';
 import { ProviderServiceAreaManagement } from '@/components/provider/ProviderServiceAreaManagement';
 import { ProviderDailyJobCapacity } from '@/components/provider/ProviderDailyJobCapacity';
+import { ProviderDailyJobSchedule } from '@/components/provider/ProviderDailyJobSchedule';
+import type { ProviderRescheduleSlot } from '@/lib/providerRescheduling';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { parseProviderTechnician } from '@/lib/providerProfile';
@@ -24,6 +26,7 @@ import { getProviderIncomingRequests } from '@/lib/providerIncomingRequests';
 export default function TechnicianDashboardPage() {
   const {
     snapshot,
+    snapshotError,
     loading,
     activeTechnicianId,
     setActiveTechnicianId,
@@ -138,6 +141,38 @@ export default function TechnicianDashboardPage() {
     } catch (err) {
       notify({
         title: 'Could not decline job',
+        description: err instanceof Error ? err.message : 'Error',
+        variant: 'error',
+      });
+      return false;
+    } finally {
+      setBusyJobId(null);
+    }
+  };
+
+  const handleRequestReschedule = async (
+    bookingId: string,
+    providerId: string,
+    slot: ProviderRescheduleSlot
+  ): Promise<boolean> => {
+    setBusyJobId(bookingId);
+    try {
+      await updateBookingAction(bookingId, {
+        action: 'REQUEST_RESCHEDULE',
+        technicianId: providerId,
+        rescheduleDate: slot.scheduledDate,
+        rescheduleStartTime: slot.scheduledStartTime,
+        rescheduleEndTime: slot.scheduledEndTime,
+      });
+      notify({
+        title: 'Rescheduling request sent',
+        description: 'The appointment remains unchanged while the customer reviews the new time.',
+        variant: 'success',
+      });
+      return true;
+    } catch (err) {
+      notify({
+        title: 'Could not request a new time',
         description: err instanceof Error ? err.message : 'Error',
         variant: 'error',
       });
@@ -275,6 +310,17 @@ export default function TechnicianDashboardPage() {
       />
 
       <ProviderJobStatistics bookings={bookings} providerId={currentTech.id} />
+
+      <ProviderDailyJobSchedule
+        bookings={bookings}
+        categories={categories}
+        providerId={currentTech.id}
+        technician={currentTech}
+        loading={loading}
+        error={snapshotError}
+        busyId={busyJobId}
+        onRequestReschedule={handleRequestReschedule}
+      />
 
       <ProviderEarningsSummary bookings={bookings} providerId={currentTech.id} />
 
