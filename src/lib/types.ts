@@ -56,6 +56,10 @@ export interface Technician {
   kycCertificateName: string;
   submittedAt: string;
   weeklyEarnings: number;
+  unavailableFrom?: string;
+  unavailableUntil?: string;
+  unavailabilityReason?: string;
+  manualAvailabilityEnabled?: boolean;
 }
 
 export interface PricingBreakdown {

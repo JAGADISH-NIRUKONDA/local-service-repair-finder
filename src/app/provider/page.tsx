@@ -11,9 +11,9 @@ import { ProviderProfileSummary } from '@/components/provider/ProviderProfileSum
 import { ProviderJobStatistics } from '@/components/provider/ProviderJobStatistics';
 import { ProviderEarningsSummary } from '@/components/provider/ProviderEarningsSummary';
 import { ProviderPerformanceSummary } from '@/components/provider/ProviderPerformanceSummary';
+import { ProviderAvailabilityManagement } from '@/components/provider/ProviderAvailabilityManagement';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { Switch } from '@/components/ui/switch';
 import { parseProviderTechnician } from '@/lib/providerProfile';
 
 export default function TechnicianDashboardPage() {
@@ -23,7 +23,7 @@ export default function TechnicianDashboardPage() {
     activeTechnicianId,
     setActiveTechnicianId,
     refresh,
-    toggleTechnicianOnline,
+    updateTechnicianAvailability,
     updateBookingAction,
     notify,
   } = useLiveSync();
@@ -87,25 +87,6 @@ export default function TechnicianDashboardPage() {
       </Card>
     );
   }
-
-  const handleToggleOnline = async (checked: boolean) => {
-    try {
-      await toggleTechnicianOnline(currentTech.id, checked);
-      notify({
-        title: checked ? 'You are now Online' : 'You are now Offline',
-        description: checked
-          ? 'Receiving incoming local repair requests.'
-          : 'Paused incoming job dispatch.',
-        variant: checked ? 'success' : 'default',
-      });
-    } catch (err) {
-      notify({
-        title: 'Status update failed',
-        description: err instanceof Error ? err.message : 'Please try again',
-        variant: 'error',
-      });
-    }
-  };
 
   const handleAccept = async (bookingId: string) => {
     setBusyJobId(bookingId);
@@ -243,20 +224,13 @@ export default function TechnicianDashboardPage() {
           </select>
         </div>
 
-        <div className="flex items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-slate-50 px-4 py-2.5">
-          <div>
-            <p className="text-xs font-bold text-slate-900">
-              {currentTech.isOnline ? 'Online' : 'Offline'}
-            </p>
-            <p className="text-[11px] text-slate-500">Live dispatch status</p>
-          </div>
-          <Switch
-            checked={currentTech.isOnline}
-            onCheckedChange={handleToggleOnline}
-            ariaLabel="Toggle technician online availability"
-          />
-        </div>
       </ProviderProfileSummary>
+
+      <ProviderAvailabilityManagement
+        key={currentTech.id}
+        technician={currentTech}
+        onSave={updateTechnicianAvailability}
+      />
 
       <ProviderJobStatistics bookings={bookings} providerId={currentTech.id} />
 

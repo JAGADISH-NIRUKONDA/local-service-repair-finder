@@ -32,6 +32,10 @@ export function parseProviderTechnician(value: unknown): Technician | null {
     id: record.id,
     name: record.name,
     isOnline: record.isOnline,
+    unavailableFrom: typeof record.unavailableFrom === 'string' ? record.unavailableFrom : undefined,
+    unavailableUntil: typeof record.unavailableUntil === 'string' ? record.unavailableUntil : undefined,
+    unavailabilityReason: typeof record.unavailabilityReason === 'string' ? record.unavailabilityReason : undefined,
+    manualAvailabilityEnabled: typeof record.manualAvailabilityEnabled === 'boolean' ? record.manualAvailabilityEnabled : undefined,
     kycStatus: record.kycStatus,
     avatarInitials:
       typeof record.avatarInitials === 'string' ? record.avatarInitials : '',

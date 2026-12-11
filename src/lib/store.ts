@@ -14,6 +14,7 @@ import { generateSafetyOtp } from './utils';
 import { hashPassword } from './auth';
 import { CustomerAccount } from './types';
 import { calculateProviderNetEarning } from './providerEarnings';
+import { isTechnicianAvailable, type AvailabilityUpdate } from './providerAvailability';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
@@ -118,6 +119,11 @@ export function getSnapshot(): AppSnapshot {
 
   return {
     ...snapshotData,
+    technicians: db.technicians.map((technician) => ({
+      ...technician,
+      isOnline: isTechnicianAvailable(technician),
+      manualAvailabilityEnabled: technician.isOnline,
+    })),
     metrics: {
       activeBookings,
       completedBookings,
@@ -190,6 +196,9 @@ export function createBooking(input: CreateBookingInput): Booking {
   const technician = db.technicians.find((t) => t.id === input.technicianId);
   if (!technician) {
     throw new Error('Selected technician not found');
+  }
+  if (!isTechnicianAvailable(technician)) {
+    throw new Error('This provider is currently unavailable for new bookings. Please choose another provider.');
   }
 
   const maxNum = db.bookings.reduce((max, b) => {
@@ -388,7 +397,11 @@ export function updateBooking(
 
 export function updateTechnician(
   technicianId: string,
-  updates: { isOnline?: boolean; kycStatus?: KycStatus }
+  updates: {
+    isOnline?: boolean;
+    kycStatus?: KycStatus;
+    availability?: AvailabilityUpdate;
+  }
 ) {
   const db = loadDb();
   const tech = db.technicians.find((t) => t.id === technicianId);
@@ -398,6 +411,12 @@ export function updateTechnician(
 
   if (typeof updates.isOnline === 'boolean') {
     tech.isOnline = updates.isOnline;
+  }
+  if (updates.availability) {
+    tech.isOnline = updates.availability.isOnline;
+    tech.unavailableFrom = updates.availability.unavailableFrom ?? undefined;
+    tech.unavailableUntil = updates.availability.unavailableUntil ?? undefined;
+    tech.unavailabilityReason = updates.availability.unavailabilityReason || undefined;
   }
   if (updates.kycStatus) {
     tech.kycStatus = updates.kycStatus;
