@@ -43,6 +43,7 @@ export default function CustomerDiscoveryPage() {
   const [recentCategoryIds, setRecentCategoryIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [locationQuery, setLocationQuery] = useState('');
+  const [maxInspectionFee, setMaxInspectionFee] = useState<number | null>(null);
   const [bookingTarget, setBookingTarget] = useState<{
     technician: Technician;
     category: ServiceCategory;
@@ -51,6 +52,13 @@ export default function CustomerDiscoveryPage() {
   const categories = snapshot?.categories ?? EMPTY_CATEGORIES;
   const allTechnicians = snapshot?.technicians ?? EMPTY_TECHNICIANS;
   const bookings = snapshot?.bookings ?? [];
+  const inspectionFeeOptions = useMemo(
+    () =>
+      [...new Set(categories.map((category) => category.baseInspectionFee))].sort(
+        (a, b) => a - b
+      ),
+    [categories]
+  );
   const selectCategory = (categoryId: string | 'all') => {
     setSelectedCategoryId(categoryId);
     if (categoryId === 'all') return;
@@ -199,14 +207,27 @@ export default function CustomerDiscoveryPage() {
           )
         );
       })
+      .filter((tech) => {
+        if (maxInspectionFee === null) return true;
+        const feeCategory =
+          (selectedCategoryId !== 'all'
+            ? categories.find((category) => category.id === selectedCategoryId)
+            : undefined) ||
+          categories.find((category) => category.id === tech.categoryIds[0]) ||
+          categories[0];
+        return !feeCategory || feeCategory.baseInspectionFee <= maxInspectionFee;
+      })
       .sort((a, b) => {
         if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
         return a.distanceKm - b.distanceKm;
       });
   }, [
     allTechnicians,
+    categories,
     effectiveCategoryId,
     locationQuery,
+    maxInspectionFee,
+    selectedCategoryId,
     searchQuery,
     matchedCategoryFromSearch,
   ]);
@@ -415,21 +436,46 @@ export default function CustomerDiscoveryPage() {
 
       {/* Provider Discovery List */}
       <section className="space-y-4">
-        <label
-          htmlFor="provider-location-filter"
-          className="block max-w-sm text-xs font-semibold text-slate-600"
-        >
-          Filter by location
-          <input
-            id="provider-location-filter"
-            type="search"
-            value={locationQuery}
-            onChange={(event) => setLocationQuery(event.target.value)}
-            maxLength={100}
-            placeholder="City, locality, or postal code"
-            className="mt-1.5 h-10 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
-          />
-        </label>
+        <div className="grid gap-3 sm:max-w-2xl sm:grid-cols-2">
+          <label
+            htmlFor="provider-location-filter"
+            className="block text-xs font-semibold text-slate-600"
+          >
+            Filter by location
+            <input
+              id="provider-location-filter"
+              type="search"
+              value={locationQuery}
+              onChange={(event) => setLocationQuery(event.target.value)}
+              maxLength={100}
+              placeholder="City, locality, or postal code"
+              className="mt-1.5 h-10 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
+            />
+          </label>
+          <label
+            htmlFor="provider-price-filter"
+            className="block text-xs font-semibold text-slate-600"
+          >
+            Maximum inspection fee
+            <select
+              id="provider-price-filter"
+              value={maxInspectionFee ?? ''}
+              onChange={(event) =>
+                setMaxInspectionFee(
+                  event.target.value ? Number(event.target.value) : null
+                )
+              }
+              className="mt-1.5 h-10 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
+            >
+              <option value="">Any price</option>
+              {inspectionFeeOptions.map((fee) => (
+                <option key={fee} value={fee}>
+                  Up to ₹{fee}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <p className="sr-only" aria-live="polite" aria-atomic="true">
           {verifiedTechnicians.length} matching service {verifiedTechnicians.length === 1 ? 'provider' : 'providers'} found.
         </p>
@@ -458,13 +504,15 @@ export default function CustomerDiscoveryPage() {
 
           {(selectedCategoryId !== 'all' ||
             searchQuery.trim() ||
-            locationQuery.trim()) && (
+            locationQuery.trim() ||
+            maxInspectionFee !== null) && (
             <button
               type="button"
               onClick={() => {
                 setSelectedCategoryId('all');
                 setSearchQuery('');
                 setLocationQuery('');
+                setMaxInspectionFee(null);
               }}
               className="text-xs font-semibold text-[#2563EB] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
             >
