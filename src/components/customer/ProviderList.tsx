@@ -129,12 +129,18 @@ export function ProviderList({
                           <Briefcase className="h-3.5 w-3.5 text-slate-400" />
                           {tech.completedJobs} jobs
                         </span>
-                        <span className="inline-flex items-center gap-1 text-slate-700">
-                          <MapPin className="h-3.5 w-3.5 text-[#2563EB]" />
+                        <span
+                          className="inline-flex items-center gap-1 text-slate-700"
+                          aria-label={`Distance: ${tech.distanceKm.toFixed(1)} km away`}
+                        >
+                          <MapPin
+                            className="h-3.5 w-3.5 text-[#2563EB]"
+                            aria-hidden="true"
+                          />
                           <AnimatedNumber
                             value={tech.distanceKm}
                             decimals={1}
-                            suffix=" km"
+                            suffix=" km away"
                           />
                         </span>
                         <span className="inline-flex items-center gap-1 tabular-nums">
