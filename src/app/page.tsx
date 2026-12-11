@@ -35,6 +35,7 @@ const KEYWORD_CATEGORY_MAP: Record<string, string[]> = {
 const EMPTY_CATEGORIES: ServiceCategory[] = [];
 const EMPTY_TECHNICIANS: Technician[] = [];
 const RECENT_CATEGORIES_STORAGE_KEY = 'fixtrust-recent-categories';
+type ProviderSortOption = 'recommended' | 'rating' | 'distance' | 'eta';
 
 export default function CustomerDiscoveryPage() {
   const { snapshot, loading } = useLiveSync();
@@ -45,6 +46,8 @@ export default function CustomerDiscoveryPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [locationQuery, setLocationQuery] = useState('');
   const [maxInspectionFee, setMaxInspectionFee] = useState<number | null>(null);
+  const [providerSort, setProviderSort] =
+    useState<ProviderSortOption>('recommended');
   const [availableOnly, setAvailableOnly] = useState(false);
   const [bookingTarget, setBookingTarget] = useState<{
     technician: Technician;
@@ -224,6 +227,15 @@ export default function CustomerDiscoveryPage() {
       })
       .filter((tech) => !availableOnly || isTechnicianAvailable(tech))
       .sort((a, b) => {
+        if (providerSort === 'rating') {
+          return b.rating - a.rating || a.distanceKm - b.distanceKm;
+        }
+        if (providerSort === 'distance') {
+          return a.distanceKm - b.distanceKm;
+        }
+        if (providerSort === 'eta') {
+          return a.etaMinutes - b.etaMinutes || a.distanceKm - b.distanceKm;
+        }
         if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
         return a.distanceKm - b.distanceKm;
       });
@@ -233,6 +245,7 @@ export default function CustomerDiscoveryPage() {
     effectiveCategoryId,
     locationQuery,
     maxInspectionFee,
+    providerSort,
     availableOnly,
     selectedCategoryId,
     searchQuery,
@@ -242,6 +255,20 @@ export default function CustomerDiscoveryPage() {
   const matchedCategoryObj = categories.find(
     (c) => c.id === effectiveCategoryId
   );
+  const hasActiveFilters = Boolean(
+    selectedCategoryId !== 'all' ||
+      searchQuery.trim() ||
+      locationQuery.trim() ||
+      maxInspectionFee !== null ||
+      availableOnly
+  );
+  const clearFilters = () => {
+    setSelectedCategoryId('all');
+    setSearchQuery('');
+    setLocationQuery('');
+    setMaxInspectionFee(null);
+    setAvailableOnly(false);
+  };
 
   if (loading && !snapshot) {
     return (
@@ -491,6 +518,33 @@ export default function CustomerDiscoveryPage() {
             </select>
           </label>
         </div>
+        <label
+          htmlFor="provider-sort"
+          className="block max-w-sm text-xs font-semibold text-slate-600"
+        >
+          Sort providers
+          <select
+            id="provider-sort"
+            value={providerSort}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (
+                value === 'recommended' ||
+                value === 'rating' ||
+                value === 'distance' ||
+                value === 'eta'
+              ) {
+                setProviderSort(value);
+              }
+            }}
+            className="mt-1.5 h-10 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
+          >
+            <option value="recommended">Recommended</option>
+            <option value="rating">Highest rated</option>
+            <option value="distance">Nearest</option>
+            <option value="eta">Fastest arrival</option>
+          </select>
+        </label>
         <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
           <input
             type="checkbox"
@@ -526,20 +580,10 @@ export default function CustomerDiscoveryPage() {
             </div>
           )}
 
-          {(selectedCategoryId !== 'all' ||
-            searchQuery.trim() ||
-            locationQuery.trim() ||
-            maxInspectionFee !== null ||
-            availableOnly) && (
+          {hasActiveFilters && (
             <button
               type="button"
-              onClick={() => {
-                setSelectedCategoryId('all');
-                setSearchQuery('');
-                setLocationQuery('');
-                setMaxInspectionFee(null);
-                setAvailableOnly(false);
-              }}
+              onClick={clearFilters}
               className="text-xs font-semibold text-[#2563EB] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
             >
               Clear filters
@@ -547,14 +591,42 @@ export default function CustomerDiscoveryPage() {
           )}
         </div>
 
-        <ProviderList
-          technicians={verifiedTechnicians}
-          categories={categories}
-          selectedCategoryId={effectiveCategoryId}
-          onBook={(technician, category) =>
-            setBookingTarget({ technician, category })
-          }
-        />
+        {verifiedTechnicians.length === 0 ? (
+          <Card
+            role="status"
+            aria-live="polite"
+            className="p-8 text-center"
+          >
+            <p className="font-heading text-base font-bold text-slate-900">
+              {searchQuery.trim()
+                ? `No providers found for "${searchQuery.trim()}"`
+                : 'No providers match these filters'}
+            </p>
+            <p className="mt-1 text-sm text-slate-500">
+              Try a different repair description or adjust your filters.
+            </p>
+            {hasActiveFilters && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={clearFilters}
+                className="mt-4"
+              >
+                Clear filters
+              </Button>
+            )}
+          </Card>
+        ) : (
+          <ProviderList
+            technicians={verifiedTechnicians}
+            categories={categories}
+            selectedCategoryId={effectiveCategoryId}
+            onBook={(technician, category) =>
+              setBookingTarget({ technician, category })
+            }
+          />
+        )}
       </section>
 
       {/* Active & Recent Bookings Strip */}
