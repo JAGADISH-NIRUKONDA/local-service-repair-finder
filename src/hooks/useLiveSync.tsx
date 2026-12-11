@@ -55,12 +55,19 @@ interface LiveSyncContextValue {
         | 'ON_THE_WAY'
         | 'VERIFY_OTP'
         | 'COMPLETE'
-        | 'UPDATE_PARTS';
+        | 'UPDATE_PARTS'
+        | 'REQUEST_RESCHEDULE'
+        | 'RESPOND_RESCHEDULE';
       otp?: string;
       sparePartsCost?: number;
       sparePartsNote?: string;
       technicianId?: string;
       declineReason?: string;
+      rescheduleDate?: string;
+      rescheduleStartTime?: string;
+      rescheduleEndTime?: string;
+      rescheduleRequestId?: string;
+      rescheduleDecision?: 'APPROVE' | 'REJECT';
     }
   ) => Promise<Booking>;
   toggleTechnicianOnline: (technicianId: string, isOnline: boolean) => Promise<void>;
@@ -219,12 +226,19 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
           | 'ON_THE_WAY'
           | 'VERIFY_OTP'
           | 'COMPLETE'
-          | 'UPDATE_PARTS';
+          | 'UPDATE_PARTS'
+          | 'REQUEST_RESCHEDULE'
+          | 'RESPOND_RESCHEDULE';
         otp?: string;
         sparePartsCost?: number;
         sparePartsNote?: string;
         technicianId?: string;
         declineReason?: string;
+        rescheduleDate?: string;
+        rescheduleStartTime?: string;
+        rescheduleEndTime?: string;
+        rescheduleRequestId?: string;
+        rescheduleDecision?: 'APPROVE' | 'REJECT';
       }
     ) => {
       const res = await fetch(`/api/bookings/${bookingId}`, {

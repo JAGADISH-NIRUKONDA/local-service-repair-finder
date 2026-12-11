@@ -13,8 +13,14 @@ import { AnimatedNumber } from '@/components/shared/AnimatedNumber';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
-import { Booking, ServiceCategory } from '@/lib/types';
+import { Booking, ServiceCategory, Technician } from '@/lib/types';
 import { getProviderAppointmentDetails } from '@/lib/providerAppointmentDetails';
+import { getAvailableBookingSlots } from '@/lib/providerWorkingHours';
+import {
+  isProviderRescheduleEligible,
+  validateProviderRescheduleSlot,
+  type ProviderRescheduleSlot,
+} from '@/lib/providerRescheduling';
 import {
   getProviderDailySchedule,
   getProviderMonthlySchedule,
@@ -27,20 +33,33 @@ interface ProviderDailyJobScheduleProps {
   bookings: Booking[];
   categories: ServiceCategory[];
   providerId: string;
+  technician: Technician;
   loading: boolean;
   error: string | null;
+  busyId: string | null;
+  onRequestReschedule: (
+    bookingId: string,
+    providerId: string,
+    slot: ProviderRescheduleSlot
+  ) => Promise<boolean>;
 }
 
 export function ProviderDailyJobSchedule({
   bookings,
   categories,
   providerId,
+  technician,
   loading,
   error,
+  busyId,
+  onRequestReschedule,
 }: ProviderDailyJobScheduleProps) {
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()));
   const [view, setView] = useState<ProviderScheduleView>('day');
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
+  const [rescheduleSlotId, setRescheduleSlotId] = useState('');
+  const [confirmReschedule, setConfirmReschedule] = useState(false);
+  const [rescheduleError, setRescheduleError] = useState<string | null>(null);
   const appointments = getProviderDailySchedule(bookings, providerId, selectedDate);
   const week = getProviderWeeklySchedule(bookings, providerId, selectedDate);
   const month = getProviderMonthlySchedule(bookings, providerId, selectedDate);
@@ -56,6 +75,59 @@ export function ProviderDailyJobSchedule({
         categories.find((category) => category.id === selectedBooking.categoryId)?.name
       )
     : undefined;
+  const rescheduleSlots = selectedBooking
+    ? getAvailableBookingSlots(
+        technician.workingHours,
+        new Date(),
+        7,
+        technician.holidays
+      )
+        .filter((slot) => !(
+          slot.date === selectedBooking.scheduledDate &&
+          slot.startTime === selectedBooking.scheduledStartTime &&
+          slot.endTime === selectedBooking.scheduledEndTime
+        ))
+        .filter((slot) => {
+          try {
+            validateProviderRescheduleSlot(
+              selectedBooking,
+              providerId,
+              technician,
+              bookings,
+              {
+                scheduledDate: slot.date,
+                scheduledStartTime: slot.startTime,
+                scheduledEndTime: slot.endTime,
+              }
+            );
+            return true;
+          } catch {
+            return false;
+          }
+        })
+    : [];
+  const selectedRescheduleSlot = rescheduleSlots.find((slot) => slot.id === rescheduleSlotId);
+
+  const requestReschedule = async () => {
+    if (!selectedBooking || !selectedRescheduleSlot) {
+      setRescheduleError('Choose an available appointment time.');
+      return;
+    }
+    setRescheduleError(null);
+    try {
+      const saved = await onRequestReschedule(selectedBooking.id, providerId, {
+        scheduledDate: selectedRescheduleSlot.date,
+        scheduledStartTime: selectedRescheduleSlot.startTime,
+        scheduledEndTime: selectedRescheduleSlot.endTime,
+      });
+      if (saved) {
+        setConfirmReschedule(false);
+        setRescheduleSlotId('');
+      }
+    } catch (err) {
+      setRescheduleError(err instanceof Error ? err.message : 'Could not request a new appointment time.');
+    }
+  };
 
   const moveDate = (direction: -1 | 1) => {
     setSelectedDate(shiftProviderScheduleDate(selectedDate, view, direction));
@@ -352,6 +424,100 @@ export function ProviderDailyJobSchedule({
                 <AnimatedNumber value={selectedDetails.price} prefix="INR " />
               </span>
             </div>
+
+            {selectedBooking!.rescheduleRequest && (
+              <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-bold text-slate-800">Rescheduling request</p>
+                  <Badge variant={
+                    selectedBooking!.rescheduleRequest!.status === 'APPROVED'
+                      ? 'emerald'
+                      : selectedBooking!.rescheduleRequest!.status === 'REJECTED'
+                      ? 'red'
+                      : 'amber'
+                  }>
+                    {selectedBooking!.rescheduleRequest!.status}
+                  </Badge>
+                </div>
+                <p className="mt-1 text-sm text-slate-600">
+                  Requested time: {selectedBooking!.rescheduleRequest!.scheduledSlot}
+                </p>
+                {selectedBooking!.rescheduleRequest!.status === 'PENDING' && (
+                  <p className="mt-1 text-xs text-slate-500">The current appointment stays scheduled until the customer responds.</p>
+                )}
+              </div>
+            )}
+
+            {isProviderRescheduleEligible(selectedBooking!.status) &&
+              selectedBooking!.rescheduleRequest?.status !== 'PENDING' && (
+                <div className="space-y-3 rounded-xl border border-[#E2E8F0] p-4">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-800">Request a new appointment time</h3>
+                    <p className="mt-1 text-xs text-slate-500">The customer must approve before the schedule changes.</p>
+                  </div>
+                  {!confirmReschedule ? (
+                    <>
+                      <label htmlFor="provider-reschedule-slot" className="block text-xs font-semibold text-slate-600">
+                        Available appointment time
+                      </label>
+                      <select
+                        id="provider-reschedule-slot"
+                        value={rescheduleSlotId}
+                        onChange={(event) => {
+                          setRescheduleSlotId(event.target.value);
+                          setRescheduleError(null);
+                        }}
+                        disabled={Boolean(busyId)}
+                        className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm text-slate-800 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                      >
+                        <option value="">Select a new time</option>
+                        {rescheduleSlots.map((slot) => (
+                          <option key={slot.id} value={slot.id}>{slot.label}</option>
+                        ))}
+                      </select>
+                      {rescheduleSlots.length === 0 && (
+                        <p className="text-xs text-slate-500">No available times are currently configured for this provider.</p>
+                      )}
+                      <button
+                        type="button"
+                        disabled={!selectedRescheduleSlot || Boolean(busyId)}
+                        onClick={() => {
+                          setRescheduleError(null);
+                          setConfirmReschedule(true);
+                        }}
+                        className="inline-flex h-10 items-center justify-center rounded-xl bg-[#2563EB] px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Request new time
+                      </button>
+                    </>
+                  ) : (
+                    <div className="space-y-3 rounded-lg bg-slate-50 p-3">
+                      <p className="text-sm text-slate-700">
+                        Send <strong>{selectedRescheduleSlot?.label}</strong> to the customer for approval?
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={Boolean(busyId)}
+                          onClick={() => void requestReschedule()}
+                          className="inline-flex h-9 items-center justify-center rounded-xl bg-[#2563EB] px-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                        >
+                          {busyId === selectedBooking!.id ? 'Sending…' : 'Confirm request'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={Boolean(busyId)}
+                          onClick={() => setConfirmReschedule(false)}
+                          className="inline-flex h-9 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {rescheduleError && <p role="alert" className="text-xs font-medium text-red-600">{rescheduleError}</p>}
+                </div>
+              )}
 
             <button
               type="button"
