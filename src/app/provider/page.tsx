@@ -7,6 +7,7 @@ import { useLiveSync } from '@/hooks/useLiveSync';
 import { EarningsSummary } from '@/components/provider/EarningsSummary';
 import { IncomingJobRadar } from '@/components/provider/IncomingJobRadar';
 import { JobExecutionCard } from '@/components/provider/JobExecutionCard';
+import { ProviderWelcomeGreeting } from '@/components/provider/ProviderWelcomeGreeting';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -195,6 +196,8 @@ export default function TechnicianDashboardPage() {
 
   return (
     <div className="space-y-8">
+      <ProviderWelcomeGreeting providerName={currentTech.name} />
+
       {/* Technician Profile & Online/Offline Header */}
       <Card className="p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
