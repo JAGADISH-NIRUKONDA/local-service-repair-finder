@@ -48,6 +48,14 @@ export default function CustomerDiscoveryPage() {
   const categories = snapshot?.categories ?? EMPTY_CATEGORIES;
   const allTechnicians = snapshot?.technicians ?? EMPTY_TECHNICIANS;
   const bookings = snapshot?.bookings ?? [];
+  const upcomingBookings = bookings
+    .filter((booking) =>
+      ['BOOKED', 'ASSIGNED', 'ON_THE_WAY'].includes(booking.status)
+    )
+    .sort((a, b) => {
+      const dateOrder = (a.scheduledDate ?? '').localeCompare(b.scheduledDate ?? '');
+      return dateOrder || (a.scheduledStartTime ?? '').localeCompare(b.scheduledStartTime ?? '');
+    });
 
   useEffect(() => {
     const updateVisibility = () => {
@@ -226,6 +234,24 @@ export default function CustomerDiscoveryPage() {
         <div className="mt-6">
           <ProblemSearchBar value={searchQuery} onChange={setSearchQuery} />
         </div>
+      </section>
+
+      <section aria-label="Upcoming booking summary">
+        <Card className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-bold text-slate-900">
+              Upcoming Platform Bookings
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              {upcomingBookings.length} scheduled
+            </p>
+          </div>
+          <p className="text-sm font-semibold text-[#2563EB]">
+            {upcomingBookings.length > 0
+              ? `Next slot: ${upcomingBookings[0].scheduledSlot}`
+              : 'No upcoming bookings'}
+          </p>
+        </Card>
       </section>
 
       {/* Visual Category Grid */}
