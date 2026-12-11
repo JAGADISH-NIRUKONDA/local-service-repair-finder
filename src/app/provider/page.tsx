@@ -4,13 +4,13 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Wrench } from 'lucide-react';
 import { useLiveSync } from '@/hooks/useLiveSync';
-import { EarningsSummary } from '@/components/provider/EarningsSummary';
 import { IncomingJobRadar } from '@/components/provider/IncomingJobRadar';
 import { JobExecutionCard } from '@/components/provider/JobExecutionCard';
 import { ProviderWelcomeGreeting } from '@/components/provider/ProviderWelcomeGreeting';
 import { ProviderProfileSummary } from '@/components/provider/ProviderProfileSummary';
 import { ProviderJobStatistics } from '@/components/provider/ProviderJobStatistics';
 import { ProviderEarningsSummary } from '@/components/provider/ProviderEarningsSummary';
+import { ProviderPerformanceSummary } from '@/components/provider/ProviderPerformanceSummary';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -262,8 +262,10 @@ export default function TechnicianDashboardPage() {
 
       <ProviderEarningsSummary bookings={bookings} providerId={currentTech.id} />
 
-      {/* Earnings & Rating Summary */}
-      <EarningsSummary technician={currentTech} />
+      <ProviderPerformanceSummary
+        bookings={bookings}
+        technician={currentTech}
+      />
 
       {/* Incoming Job Radar */}
       <IncomingJobRadar
