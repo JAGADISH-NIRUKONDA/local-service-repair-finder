@@ -68,6 +68,16 @@ export default function RegisterPage() {
     }
   };
 
+  const handleClearForm = () => {
+    setName('');
+    setEmail('');
+    setPassword('');
+    setConfirmPassword('');
+    setShowConfirmPassword(false);
+    setError('');
+    setRegistered(false);
+  };
+
   return (
     <div className="mx-auto max-w-md py-6 sm:py-10">
       <Card className="p-6 sm:p-8">
@@ -237,9 +247,20 @@ export default function RegisterPage() {
                 </p>
               )}
 
-              <Button type="submit" className="w-full" disabled={submitting}>
-                {submitting ? 'Creating account…' : 'Create account'}
-              </Button>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Button type="submit" className="w-full" disabled={submitting}>
+                  {submitting ? 'Creating account…' : 'Create account'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={handleClearForm}
+                  disabled={submitting}
+                >
+                  Clear Form
+                </Button>
+              </div>
             </form>
           </>
         )}
