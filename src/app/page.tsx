@@ -120,6 +120,10 @@ export default function CustomerDiscoveryPage() {
     }, null);
   }, [bookings, categories]);
 
+  const recentBookings = [...bookings]
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, 4);
+
   const upcomingBookings = bookings
     .filter((booking) =>
       ['BOOKED', 'ASSIGNED', 'ON_THE_WAY'].includes(booking.status)
@@ -675,14 +679,14 @@ export default function CustomerDiscoveryPage() {
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-heading text-base font-bold text-slate-900">
-              Your Bookings & Live Trackers
+              Recent Platform Booking Activity
             </h2>
             <span className="text-xs text-slate-500">
               Click any booking to view real-time progress & OTP
             </span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            {bookings.slice(0, 4).map((booking) => {
+            {recentBookings.map((booking) => {
               const cat = categories.find(
                 (category) => category.id === booking.categoryId
               );
@@ -722,6 +726,9 @@ export default function CustomerDiscoveryPage() {
                       <p className="mt-0.5 text-xs text-slate-500">
                         {cat?.name} • {tech?.name ?? 'Assigning'} •{' '}
                         {booking.scheduledSlot}
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        Scheduled date: {formatScheduledDate(booking.scheduledDate)}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
@@ -767,4 +774,24 @@ export default function CustomerDiscoveryPage() {
       )}
     </div>
   );
+}
+
+function formatScheduledDate(value?: string): string {
+  if (!value) return 'Date not provided';
+
+  const date = new Date(`${value}T00:00:00Z`);
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+    !Number.isFinite(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value
+  ) {
+    return 'Date unavailable';
+  }
+
+  return new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
 }
