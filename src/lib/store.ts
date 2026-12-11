@@ -24,6 +24,7 @@ import { assertCanRespondToIncomingRequest } from './providerIncomingRequests';
 import { validateProviderBookingAcceptance } from './providerBookingAcceptance';
 import { assertNoProviderJobConflict } from './providerJobConflicts';
 import { assertCanStartProviderTravel } from './providerTravel';
+import { assertCanMarkProviderArrival } from './providerArrival';
 import {
   assertCanRequestProviderReschedule,
   createProviderRescheduleRequest,
@@ -307,6 +308,7 @@ export interface UpdateBookingInput {
     | 'ACCEPT'
     | 'DECLINE'
     | 'ON_THE_WAY'
+    | 'ARRIVE'
     | 'VERIFY_OTP'
     | 'COMPLETE'
     | 'UPDATE_PARTS'
@@ -462,6 +464,18 @@ export function updateBooking(
         'ON_THE_WAY',
         'Technician started travelling to the customer.'
       );
+      break;
+    }
+
+    case 'ARRIVE': {
+      assertCanMarkProviderArrival(booking, input.technicianId);
+      booking.arrivedAt = nowIso;
+      booking.updatedAt = nowIso;
+      booking.timeline.push({
+        status: booking.status,
+        timestamp: nowIso,
+        note: 'Technician arrived at the customer location.',
+      });
       break;
     }
 

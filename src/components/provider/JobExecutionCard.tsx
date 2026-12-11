@@ -26,6 +26,7 @@ interface JobExecutionCardProps {
   job: Booking;
   category?: ServiceCategory;
   onStartTravel: (bookingId: string) => Promise<void>;
+  onMarkArrived: (bookingId: string) => Promise<void>;
   onVerifyOtp: (bookingId: string, otp: string) => Promise<void>;
   onComplete: (
     bookingId: string,
@@ -39,6 +40,7 @@ export function JobExecutionCard({
   job,
   category,
   onStartTravel,
+  onMarkArrived,
   onVerifyOtp,
   onComplete,
   busy,
@@ -188,6 +190,31 @@ export function JobExecutionCard({
 
       {/* Step B: On the Way -> Verify 4-digit Safety OTP */}
       {job.status === 'ON_THE_WAY' && (
+        <>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/40 p-4">
+          <div>
+            <p className="text-sm font-bold text-slate-900">
+              {job.arrivedAt ? 'Arrival recorded' : 'At the customer location?'}
+            </p>
+            <p className="text-xs text-slate-600">
+              {job.arrivedAt
+                ? `Arrived ${formatArrivalTime(job.arrivedAt)}`
+                : 'Record your arrival before starting the repair.'}
+            </p>
+          </div>
+          {!job.arrivedAt && (
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.97 }}
+              disabled={busy}
+              onClick={() => void onMarkArrived(job.id)}
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2563EB] px-5 text-sm font-semibold text-white shadow-xs hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <MapPin className="h-4 w-4" />
+              <span>{busy ? 'Recording arrival...' : 'Mark Arrived'}</span>
+            </motion.button>
+          )}
+        </div>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -237,6 +264,7 @@ export function JobExecutionCard({
             </motion.button>
           </div>
         </form>
+        </>
       )}
 
       {/* Step C: In Progress -> Spare Parts & Complete */}
@@ -307,6 +335,15 @@ export function JobExecutionCard({
       )}
     </Card>
   );
+}
+
+function formatArrivalTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'time unavailable';
+  return new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
 }
 
 function formatAppointmentLabel(job: Booking): string {
