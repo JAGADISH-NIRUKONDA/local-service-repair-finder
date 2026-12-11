@@ -19,6 +19,7 @@ import { ProviderDailyJobCapacity } from '@/components/provider/ProviderDailyJob
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { parseProviderTechnician } from '@/lib/providerProfile';
+import { getProviderIncomingRequests } from '@/lib/providerIncomingRequests';
 
 export default function TechnicianDashboardPage() {
   const {
@@ -62,8 +63,9 @@ export default function TechnicianDashboardPage() {
     ? snapshot.categories
     : [];
 
-  // Show all pending BOOKED jobs on the live radar so any customer request can be picked up immediately
-  const incomingJobs = bookings.filter((b) => b.status === 'BOOKED');
+  const incomingJobs = currentTech
+    ? getProviderIncomingRequests(bookings, currentTech.id)
+    : [];
 
   // Show active jobs assigned to the current technician (or any active ASSIGNED/ON_THE_WAY/IN_PROGRESS job)
   const activeExecutionJobs = bookings.filter(
@@ -122,7 +124,10 @@ export default function TechnicianDashboardPage() {
   const handleDecline = async (bookingId: string) => {
     setBusyJobId(bookingId);
     try {
-      await updateBookingAction(bookingId, { action: 'DECLINE' });
+      await updateBookingAction(bookingId, {
+        action: 'DECLINE',
+        technicianId: currentTech.id,
+      });
       notify({
         title: `Declined ${bookingId}`,
         description: 'Booking status updated.',

@@ -5,7 +5,6 @@ import {
   CalendarClock,
   Check,
   MapPin,
-  Phone,
   Radio,
   X,
 } from 'lucide-react';
@@ -50,33 +49,32 @@ export function IncomingJobRadar({
 }: IncomingJobRadarProps) {
   return (
     <section className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
           <Radio
             className={`h-4.5 w-4.5 ${
               isOnline ? 'animate-pulse text-[#10B981]' : 'text-slate-400'
             }`}
           />
           <h2 className="font-heading text-lg font-bold text-slate-900">
-            Incoming Job Radar
+            Incoming Requests
           </h2>
           <Badge variant="amber" className="tabular-nums">
             {incomingBookings.length} pending
           </Badge>
         </div>
         <span className="text-xs text-slate-500">
-          {isOnline ? 'Listening for nearby requests' : 'Go online to accept jobs'}
+          {isOnline ? 'Accepting incoming requests' : 'Go online to accept requests'}
         </span>
       </div>
 
       {incomingBookings.length === 0 ? (
         <Card className="p-6 text-center">
           <p className="font-heading text-sm font-bold text-slate-800">
-            No new job requests right now
+            No incoming requests assigned to this provider
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Book a service from the Customer view to see it appear live on your
-            radar.
+            New requests assigned to this profile will appear here.
           </p>
         </Card>
       ) : (
@@ -101,6 +99,7 @@ export function IncomingJobRadar({
                           {job.id}
                         </span>
                         <Badge variant="amber">{cat?.name ?? 'Repair'}</Badge>
+                        <Badge variant="slate">{job.status}</Badge>
                       </div>
                       <h3 className="mt-1.5 font-heading text-base font-bold text-slate-900">
                         {job.problemSummary}
@@ -108,35 +107,37 @@ export function IncomingJobRadar({
                     </div>
                     <div className="text-right">
                       <p className="text-[11px] font-medium text-slate-500">
-                        Inspection
+                        Booking amount
                       </p>
                       <p className="font-heading text-lg font-extrabold text-slate-900">
                         <AnimatedNumber
-                          value={job.pricing.baseInspectionFee}
-                          prefix="₹"
+                          value={job.pricing.totalAmount}
+                          prefix="INR "
                         />
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-3 space-y-1.5 text-xs text-slate-600">
-                    <p className="flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-[#2563EB]" />
-                      <span className="font-semibold text-slate-800">
-                        <AnimatedNumber
-                          value={job.distanceKm}
-                          decimals={1}
-                          suffix=" km away"
-                        />
-                      </span>
-                      <span className="truncate text-slate-500">
-                        • {job.address}
-                      </span>
+                  <div className="mt-3 space-y-2 border-t border-amber-100 pt-3 text-xs text-slate-600">
+                    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                      <span className="font-semibold text-slate-800">Customer:</span>
+                      <span>{job.customerName}</span>
                     </p>
-                    <p className="flex items-center gap-1.5">
-                      <CalendarClock className="h-3.5 w-3.5 text-slate-400" />
-                      <span>Slot: {job.scheduledSlot}</span>
-                      <span>• Customer: {job.customerName}</span>
+                    <p className="flex flex-wrap items-start gap-x-1.5 gap-y-1">
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
+                      <span className="break-words text-slate-700">{job.address}</span>
+                    </p>
+                    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                      <CalendarClock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      <span>Service date and time:</span>
+                      <span className="font-semibold text-slate-800">{job.scheduledSlot || 'Not provided'}</span>
+                    </p>
+                    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                      <span className="font-semibold text-slate-800">Request created:</span>
+                      <span>{formatCreatedAt(job.createdAt)}</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Contact details are hidden because provider identity authorization is not available.
                     </p>
                   </div>
 
@@ -149,7 +150,7 @@ export function IncomingJobRadar({
                       className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                     >
                       <Check className="h-4 w-4" />
-                      <span>{busy ? 'Updating...' : 'Accept Job'}</span>
+                      <span>{busy ? 'Updating...' : 'Accept Request'}</span>
                     </motion.button>
 
                     <motion.button
@@ -162,16 +163,7 @@ export function IncomingJobRadar({
                       <X className="h-4 w-4" />
                       <span>Decline</span>
                     </motion.button>
-                    {job.customerPhone.trim() && (
-                      <a
-                        href={`tel:${job.customerPhone}`}
-                        aria-label={`Call customer ${job.customerName}`}
-                        className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
-                      >
-                        <Phone className="h-4 w-4" aria-hidden="true" />
-                        <span>Call</span>
-                      </a>
-                    )}
+
                   </div>
                 </Card>
               </motion.div>
@@ -181,4 +173,14 @@ export function IncomingJobRadar({
       )}
     </section>
   );
+}
+
+function formatCreatedAt(value: string): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return 'Time unavailable';
+  return new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'UTC',
+  }).format(date) + ' UTC';
 }
