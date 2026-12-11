@@ -13,6 +13,8 @@ export interface ProviderScheduleDay {
   bookings: Booking[];
 }
 
+export type ProviderScheduleView = 'day' | 'week' | 'month';
+
 export function getProviderDailySchedule(
   bookings: readonly Booking[],
   providerId: string,
@@ -52,6 +54,47 @@ export function getProviderWeeklySchedule(
       bookings: getProviderDailySchedule(bookings, providerId, dateKey),
     };
   });
+}
+
+export function getProviderMonthlySchedule(
+  bookings: readonly Booking[],
+  providerId: string,
+  selectedDate: string
+): ProviderScheduleDay[] {
+  const selected = parseCalendarDate(selectedDate);
+  if (!selected) return [];
+
+  const year = selected.getFullYear();
+  const month = selected.getMonth();
+  const dayCount = new Date(year, month + 1, 0).getDate();
+  return Array.from({ length: dayCount }, (_, offset) => {
+    const date = toDateKey(new Date(year, month, offset + 1));
+    return {
+      date,
+      bookings: getProviderDailySchedule(bookings, providerId, date),
+    };
+  });
+}
+
+export function shiftProviderScheduleDate(
+  selectedDate: string,
+  view: ProviderScheduleView,
+  direction: -1 | 1
+): string {
+  const date = parseCalendarDate(selectedDate);
+  if (!date) return selectedDate;
+
+  if (view === 'month') {
+    const selectedDay = date.getDate();
+    date.setDate(1);
+    date.setMonth(date.getMonth() + direction);
+    const lastDayOfTargetMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+    date.setDate(Math.min(selectedDay, lastDayOfTargetMonth));
+  } else {
+    date.setDate(date.getDate() + direction * (view === 'week' ? 7 : 1));
+  }
+
+  return toDateKey(date);
 }
 
 function parseCalendarDate(value: string): Date | null {

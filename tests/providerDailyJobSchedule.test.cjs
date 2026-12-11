@@ -16,7 +16,9 @@ require.extensions['.ts'] = (module, filename) => {
 
 const {
   getProviderDailySchedule,
+  getProviderMonthlySchedule,
   getProviderWeeklySchedule,
+  shiftProviderScheduleDate,
 } = require('../src/lib/providerDailyJobSchedule.ts');
 
 const booking = (id, overrides = {}) => ({
@@ -87,4 +89,27 @@ test('returns the same week when selected using its Sunday date and rejects inva
   assert.equal(sundaySelection[0].date, '2026-12-14');
   assert.equal(sundaySelection[6].date, '2026-12-20');
   assert.deepEqual(getProviderWeeklySchedule([], 'provider-1', '2026-02-30'), []);
+});
+
+test('builds every date in the selected month with provider-filtered job counts', () => {
+  const rows = [
+    booking('month-job-1', { scheduledDate: '2028-02-29', scheduledStartTime: '11:00' }),
+    booking('month-job-2', { scheduledDate: '2028-02-29', scheduledStartTime: '09:00' }),
+    booking('other-provider', { scheduledDate: '2028-02-29', technicianId: 'provider-2' }),
+    booking('other-month', { scheduledDate: '2028-03-01' }),
+  ];
+  const month = getProviderMonthlySchedule(rows, 'provider-1', '2028-02-10');
+
+  assert.equal(month.length, 29);
+  assert.equal(month[0].date, '2028-02-01');
+  assert.equal(month[28].date, '2028-02-29');
+  assert.deepEqual(month[28].bookings.map(({ id }) => id), ['month-job-2', 'month-job-1']);
+  assert.deepEqual(getProviderMonthlySchedule([], 'provider-1', '2028-02-30'), []);
+});
+
+test('moves calendar months across year boundaries and clamps the selected day', () => {
+  assert.equal(shiftProviderScheduleDate('2026-12-31', 'month', 1), '2027-01-31');
+  assert.equal(shiftProviderScheduleDate('2026-03-31', 'month', -1), '2026-02-28');
+  assert.equal(shiftProviderScheduleDate('2026-06-15', 'week', 1), '2026-06-22');
+  assert.equal(shiftProviderScheduleDate('2026-06-15', 'day', -1), '2026-06-14');
 });
