@@ -8,6 +8,8 @@ import {
   BookingStatus,
   DatabaseState,
   KycStatus,
+  ProviderHoliday,
+  ProviderServiceArea,
 } from './types';
 import { createSeedData } from './seed';
 import { generateSafetyOtp } from './utils';
@@ -16,7 +18,7 @@ import { CustomerAccount } from './types';
 import { calculateProviderNetEarning } from './providerEarnings';
 import { isTechnicianAvailable, type AvailabilityUpdate } from './providerAvailability';
 import { isBookingWithinWorkingHours, type WeeklyWorkingHours } from './providerWorkingHours';
-import type { ProviderHoliday } from './types';
+import { matchesServiceAreaAddress } from './providerServiceAreas';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
@@ -212,6 +214,9 @@ export function createBooking(input: CreateBookingInput): Booking {
     input.scheduledEndTime
   )) {
     throw new Error('The selected time is outside this provider’s working hours. Please choose another slot.');
+  }
+  if (!matchesServiceAreaAddress(technician, input.address)) {
+    throw new Error('This address is outside the provider’s configured service areas. Please choose another provider.');
   }
 
   const maxNum = db.bookings.reduce((max, b) => {
@@ -419,6 +424,7 @@ export function updateTechnician(
     availability?: AvailabilityUpdate;
     workingHours?: WeeklyWorkingHours;
     holidays?: ProviderHoliday[];
+    serviceAreas?: ProviderServiceArea[];
   }
 ) {
   const db = loadDb();
@@ -441,6 +447,9 @@ export function updateTechnician(
   }
   if (updates.holidays) {
     tech.holidays = updates.holidays;
+  }
+  if (updates.serviceAreas) {
+    tech.serviceAreas = updates.serviceAreas;
   }
   if (updates.kycStatus) {
     tech.kycStatus = updates.kycStatus;

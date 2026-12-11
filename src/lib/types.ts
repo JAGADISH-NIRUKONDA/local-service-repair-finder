@@ -34,6 +34,14 @@ export interface ProviderHoliday {
   reason?: string;
 }
 
+export interface ProviderServiceArea {
+  id: string;
+  city: string;
+  locality: string;
+  postalCode: string;
+  isPrimary: boolean;
+}
+
 export interface CustomerAccount {
   id: string;
   name: string;
@@ -86,6 +94,7 @@ export interface Technician {
   manualAvailabilityEnabled?: boolean;
   workingHours?: WeeklyWorkingHours;
   holidays?: ProviderHoliday[];
+  serviceAreas?: ProviderServiceArea[];
 }
 
 export interface PricingBreakdown {
