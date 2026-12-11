@@ -16,13 +16,8 @@ import { AnimatedNumber } from '@/components/shared/AnimatedNumber';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-
-const TIME_SLOTS = [
-  'Today 4–6 PM',
-  'Today 6–8 PM',
-  'Tomorrow 10–12 PM',
-  'Tomorrow 2–4 PM',
-];
+import { getAvailableBookingSlots, type AvailableBookingSlot } from '@/lib/providerWorkingHours';
+import { isDailyJobCapacityReached } from '@/lib/providerJobCapacity';
 
 interface BookingModalProps {
   open: boolean;
@@ -40,9 +35,10 @@ export function BookingModal({
   initialProblem,
 }: BookingModalProps) {
   const router = useRouter();
-  const { createBooking, notify } = useLiveSync();
+  const { createBooking, notify, snapshot } = useLiveSync();
 
-  const [selectedSlot, setSelectedSlot] = useState(TIME_SLOTS[0]);
+  const [slots, setSlots] = useState<AvailableBookingSlot[]>([]);
+  const [selectedSlotId, setSelectedSlotId] = useState('');
   const [problemSummary, setProblemSummary] = useState('');
   const [address, setAddress] = useState(
     'Flat 202, Maple Heights, 100 Feet Road, Indiranagar'
@@ -52,18 +48,39 @@ export function BookingModal({
 
   useEffect(() => {
     if (open) {
-      setProblemSummary(
+      setProblemSummary((current) => current ||
         initialProblem.trim() ||
-          (category ? `${category.sampleProblems[0]}` : 'General inspection')
+        (category ? `${category.sampleProblems[0]}` : 'General inspection')
       );
-      setSelectedSlot(TIME_SLOTS[0]);
+      const scheduleSlots = getAvailableBookingSlots(
+        technician?.workingHours,
+        new Date(),
+        7,
+        technician?.holidays
+      );
+      const availableSlots = scheduleSlots.filter((slot) =>
+        !technician?.dailyJobCapacity ||
+        !isDailyJobCapacityReached(
+          snapshot?.bookings ?? [],
+          technician.id,
+          slot.date,
+          technician.dailyJobCapacity
+        )
+      );
+      setSlots(availableSlots);
+      setSelectedSlotId((current) =>
+        availableSlots.some((slot) => slot.id === current)
+          ? current
+          : availableSlots[0]?.id ?? ''
+      );
     }
-  }, [open, initialProblem, category]);
+  }, [open, initialProblem, category, technician, snapshot?.bookings]);
 
   if (!technician || !category) return null;
 
   const platformFee = 29;
   const upfrontTotal = category.baseInspectionFee + platformFee;
+  const selectedSlot = slots.find((slot) => slot.id === selectedSlotId);
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,6 +92,14 @@ export function BookingModal({
       });
       return;
     }
+    if (!selectedSlot) {
+      notify({
+        title: 'No booking times available',
+        description: 'This provider has not configured an upcoming time within working hours.',
+        variant: 'error',
+      });
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -82,7 +107,10 @@ export function BookingModal({
         categoryId: category.id,
         technicianId: technician.id,
         problemSummary,
-        scheduledSlot: selectedSlot,
+        scheduledSlot: selectedSlot.label,
+        scheduledDate: selectedSlot.date,
+        scheduledStartTime: selectedSlot.startTime,
+        scheduledEndTime: selectedSlot.endTime,
         address,
         landmark,
       });
@@ -147,14 +175,15 @@ export function BookingModal({
             <CalendarClock className="h-3.5 w-3.5 text-[#2563EB]" />
             1. Select Arrival Slot
           </label>
-          <div className="grid grid-cols-2 gap-2">
-            {TIME_SLOTS.map((slot) => {
-              const active = selectedSlot === slot;
+          {slots.length > 0 ? (
+            <div className="grid grid-cols-2 gap-2">
+            {slots.map((slot) => {
+              const active = selectedSlotId === slot.id;
               return (
                 <button
-                  key={slot}
+                  key={slot.id}
                   type="button"
-                  onClick={() => setSelectedSlot(slot)}
+                  onClick={() => setSelectedSlotId(slot.id)}
                   className={cn(
                     'relative rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer',
                     active
@@ -169,11 +198,16 @@ export function BookingModal({
                       className="absolute inset-0 rounded-xl border-2 border-[#2563EB] bg-blue-50/50"
                     />
                   )}
-                  <span className="relative z-10">{slot}</span>
+                  <span className="relative z-10">{slot.label}</span>
                 </button>
               );
             })}
-          </div>
+            </div>
+          ) : (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
+              No upcoming slots fit this provider’s working hours or remaining daily capacity.
+            </p>
+          )}
         </div>
 
         {/* Tap 2: Problem & Address */}
@@ -195,6 +229,11 @@ export function BookingModal({
             aria-label="Service address"
             required
           />
+          {technician.serviceAreas?.length ? (
+            <p className="-mt-2 text-[11px] leading-4 text-slate-500">
+              Include the configured PIN code, locality, or city (the most specific configured area) in the service address.
+            </p>
+          ) : null}
           <Input
             value={landmark}
             onChange={(e) => setLandmark(e.target.value)}
@@ -231,7 +270,7 @@ export function BookingModal({
         <motion.button
           type="submit"
           whileTap={{ scale: 0.97 }}
-          disabled={submitting}
+          disabled={submitting || !selectedSlot}
           className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] text-sm font-bold text-white shadow-md shadow-blue-600/20 transition-colors hover:bg-[#1D4ED8] disabled:opacity-60 cursor-pointer"
         >
           <Sparkles className="h-4 w-4" />
