@@ -64,6 +64,7 @@ export function ProblemSearchBar({ value, onChange }: ProblemSearchBarProps) {
             <button
               key={sample}
               type="button"
+              aria-pressed={active}
               onClick={() => onChange(active ? '' : sample)}
               className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                 active
