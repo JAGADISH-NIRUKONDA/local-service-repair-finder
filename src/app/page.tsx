@@ -58,8 +58,23 @@ export default function CustomerDiscoveryPage() {
   const categories = snapshot?.categories ?? EMPTY_CATEGORIES;
   const allTechnicians = snapshot?.technicians ?? EMPTY_TECHNICIANS;
   const bookings = snapshot?.bookings ?? [];
+  const availableProviderCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    allTechnicians.forEach((technician) => {
+      if (
+        technician.kycStatus !== 'APPROVED' ||
+        !isTechnicianAvailable(technician)
+      ) {
+        return;
+      }
+      technician.categoryIds.forEach((categoryId) => {
+        counts[categoryId] = (counts[categoryId] ?? 0) + 1;
+      });
+    });
+    return counts;
+  }, [allTechnicians]);
 
-  const completedBookingCount = bookings.filter(
+const completedBookingCount = bookings.filter(
     (booking) => booking.status === 'COMPLETED'
   ).length;
 
@@ -102,6 +117,7 @@ export default function CustomerDiscoveryPage() {
         .filter((category): category is ServiceCategory => category !== undefined),
     [categories, recentCategoryIds]
   );
+
 
   const popularCategoryId = useMemo(() => {
     const bookingCounts = new Map<string, number>();
@@ -280,7 +296,7 @@ export default function CustomerDiscoveryPage() {
 
   const recommendedCategories = useMemo(() => {
     const availableTechnicians = allTechnicians.filter(
-      (technician) => technician.kycStatus === 'APPROVED' && technician.isOnline
+      (technician) => technician.kycStatus === 'APPROVED' && isTechnicianAvailable(technician)
     );
 
     return categories
@@ -461,9 +477,7 @@ export default function CustomerDiscoveryPage() {
                   key={category.id}
                   type="button"
                   aria-pressed={isSelected}
-                  onClick={() =>
-                    setSelectedCategoryId(isSelected ? 'all' : category.id)
-                  }
+                  onClick={() => selectCategory(isSelected ? 'all' : category.id)}
                   className={`rounded-2xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 ${
                     isSelected
                       ? 'border-[#2563EB] bg-blue-50'
@@ -554,7 +568,11 @@ export default function CustomerDiscoveryPage() {
           categories={categories}
           selectedCategoryId={selectedCategoryId}
           popularCategoryId={popularCategoryId}
-          onSelect={selectCategory}
+          availableProviderCounts={availableProviderCounts}
+          onSelect={setSelectedCategoryId}
+
+onSelect={selectCategory}
+
         />
       </div>
 

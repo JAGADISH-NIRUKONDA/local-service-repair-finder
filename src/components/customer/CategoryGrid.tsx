@@ -25,6 +25,7 @@ interface CategoryGridProps {
   categories: ServiceCategory[];
   selectedCategoryId: string | 'all';
   popularCategoryId: string | null;
+  availableProviderCounts: Record<string, number>;
   onSelect: (categoryId: string | 'all') => void;
 }
 
@@ -32,9 +33,13 @@ export function CategoryGrid({
   categories,
   selectedCategoryId,
   popularCategoryId,
+  availableProviderCounts,
   onSelect,
 }: CategoryGridProps) {
   const shouldReduceMotion = useReducedMotion();
+  const availableCategoryCount = categories.filter(
+    (category) => (availableProviderCounts[category.id] ?? 0) > 0
+  ).length;
 
   return (
     <div className="space-y-3">
@@ -45,10 +50,10 @@ export function CategoryGrid({
           </h2>
           <Badge
             variant="blue"
-            aria-label={`${categories.length} available service categories`}
+            aria-label={`${availableCategoryCount} categories with available technicians`}
             className="px-2 py-0.5 text-[10px] tabular-nums"
           >
-            {categories.length}
+            {availableCategoryCount}
           </Badge>
         </div>
         {selectedCategoryId !== 'all' && (
@@ -98,6 +103,7 @@ export function CategoryGrid({
           const Icon = ICON_MAP[cat.icon] || Wrench;
           const isSelected = selectedCategoryId === cat.id;
           const isPopular = popularCategoryId === cat.id;
+          const availableProviderCount = availableProviderCounts[cat.id] ?? 0;
 
           return (
             <motion.button
@@ -151,6 +157,18 @@ export function CategoryGrid({
                 </p>
                 <p className="mt-0.5 text-[11px] text-slate-500">
                   ETA ~{cat.avgEtaMinutes}m
+                </p>
+                <p
+                  className={cn(
+                    'mt-1 text-[11px] font-medium',
+                    availableProviderCount > 0
+                      ? 'text-emerald-700'
+                      : 'text-slate-400'
+                  )}
+                >
+                  {availableProviderCount > 0
+                    ? `${availableProviderCount} available`
+                    : 'Unavailable now'}
                 </p>
               </div>
             </motion.button>
