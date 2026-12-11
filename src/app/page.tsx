@@ -44,6 +44,7 @@ export default function CustomerDiscoveryPage() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | 'all'>('all');
   const [recentCategoryIds, setRecentCategoryIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [minimumRating, setMinimumRating] = useState<number | null>(null);
   const [locationQuery, setLocationQuery] = useState('');
   const [maxInspectionFee, setMaxInspectionFee] = useState<number | null>(null);
   const [providerSort, setProviderSort] =
@@ -229,6 +230,7 @@ export default function CustomerDiscoveryPage() {
           tech.serviceAreas?.some((area) => matchesServiceAreaQuery(area, q))
         );
       })
+      .filter((tech) => minimumRating === null || tech.rating >= minimumRating)
       .filter((tech) => {
         if (!location) return true;
         return (
@@ -271,6 +273,7 @@ export default function CustomerDiscoveryPage() {
     providerSort,
     availableOnly,
     selectedCategoryId,
+    minimumRating,
     searchQuery,
     matchedCategoryFromSearch,
   ]);
@@ -282,6 +285,7 @@ export default function CustomerDiscoveryPage() {
   const hasActiveFilters = Boolean(
     selectedCategoryId !== 'all' ||
       searchQuery.trim() ||
+      minimumRating !== null ||
       locationQuery.trim() ||
       maxInspectionFee !== null ||
       availableOnly
@@ -290,6 +294,7 @@ export default function CustomerDiscoveryPage() {
   const clearFilters = () => {
     setSelectedCategoryId('all');
     setSearchQuery('');
+    setMinimumRating(null);
     setLocationQuery('');
     setMaxInspectionFee(null);
     setAvailableOnly(false);
@@ -518,6 +523,23 @@ export default function CustomerDiscoveryPage() {
 
       {/* Provider Discovery List */}
       <section className="space-y-4">
+        <label className="block max-w-sm text-xs font-semibold text-slate-600">
+          Minimum rating
+          <select
+            value={minimumRating ?? ''}
+            onChange={(event) =>
+              setMinimumRating(
+                event.target.value ? Number(event.target.value) : null
+              )
+            }
+            className="mt-1.5 h-10 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
+          >
+            <option value="">Any rating</option>
+            <option value="3">3 stars and up</option>
+            <option value="4">4 stars and up</option>
+            <option value="4.5">4.5 stars and up</option>
+          </select>
+        </label>
         <div className="grid gap-3 sm:max-w-2xl sm:grid-cols-2">
           <label
             htmlFor="provider-location-filter"
