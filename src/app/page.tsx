@@ -51,6 +51,14 @@ export default function CustomerDiscoveryPage() {
   const recentBookings = [...bookings]
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, 4);
+  const upcomingBookings = bookings
+    .filter((booking) =>
+      ['BOOKED', 'ASSIGNED', 'ON_THE_WAY'].includes(booking.status)
+    )
+    .sort((a, b) => {
+      const dateOrder = (a.scheduledDate ?? '').localeCompare(b.scheduledDate ?? '');
+      return dateOrder || (a.scheduledStartTime ?? '').localeCompare(b.scheduledStartTime ?? '');
+    });
 
   useEffect(() => {
     const updateVisibility = () => {
@@ -215,12 +223,38 @@ export default function CustomerDiscoveryPage() {
                 {snapshot?.metrics.verifiedTechnicians ?? 4} Nearby
               </p>
             </div>
+            <div className="rounded-2xl border border-[#E2E8F0] bg-slate-50 px-4 py-2.5">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                Platform Bookings
+              </p>
+              <p className="font-heading text-base font-bold text-slate-900 tabular-nums">
+                {bookings.length}
+              </p>
+            </div>
           </div>
         </div>
 
         <div className="mt-6">
           <ProblemSearchBar value={searchQuery} onChange={setSearchQuery} />
         </div>
+      </section>
+
+      <section aria-label="Upcoming booking summary">
+        <Card className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-bold text-slate-900">
+              Upcoming Platform Bookings
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              {upcomingBookings.length} scheduled
+            </p>
+          </div>
+          <p className="text-sm font-semibold text-[#2563EB]">
+            {upcomingBookings.length > 0
+              ? `Next slot: ${upcomingBookings[0].scheduledSlot}`
+              : 'No upcoming bookings'}
+          </p>
+        </Card>
       </section>
 
       {/* Visual Category Grid */}
