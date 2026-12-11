@@ -42,6 +42,7 @@ export default function CustomerDiscoveryPage() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | 'all'>('all');
   const [recentCategoryIds, setRecentCategoryIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [minimumRating, setMinimumRating] = useState<number | null>(null);
   const [bookingTarget, setBookingTarget] = useState<{
     technician: Technician;
     category: ServiceCategory;
@@ -188,11 +189,18 @@ export default function CustomerDiscoveryPage() {
           tech.serviceAreas?.some((area) => matchesServiceAreaQuery(area, q))
         );
       })
+      .filter((tech) => minimumRating === null || tech.rating >= minimumRating)
       .sort((a, b) => {
         if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
         return a.distanceKm - b.distanceKm;
       });
-  }, [allTechnicians, effectiveCategoryId, searchQuery, matchedCategoryFromSearch]);
+  }, [
+    allTechnicians,
+    effectiveCategoryId,
+    minimumRating,
+    searchQuery,
+    matchedCategoryFromSearch,
+  ]);
 
   const matchedCategoryObj = categories.find(
     (c) => c.id === effectiveCategoryId
@@ -398,6 +406,23 @@ export default function CustomerDiscoveryPage() {
 
       {/* Provider Discovery List */}
       <section className="space-y-4">
+        <label className="block max-w-sm text-xs font-semibold text-slate-600">
+          Minimum rating
+          <select
+            value={minimumRating ?? ''}
+            onChange={(event) =>
+              setMinimumRating(
+                event.target.value ? Number(event.target.value) : null
+              )
+            }
+            className="mt-1.5 h-10 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
+          >
+            <option value="">Any rating</option>
+            <option value="3">3 stars and up</option>
+            <option value="4">4 stars and up</option>
+            <option value="4.5">4.5 stars and up</option>
+          </select>
+        </label>
         <p className="sr-only" aria-live="polite" aria-atomic="true">
           {verifiedTechnicians.length} matching service {verifiedTechnicians.length === 1 ? 'provider' : 'providers'} found.
         </p>
@@ -424,12 +449,15 @@ export default function CustomerDiscoveryPage() {
             </div>
           )}
 
-          {(selectedCategoryId !== 'all' || searchQuery.trim()) && (
+          {(selectedCategoryId !== 'all' ||
+            searchQuery.trim() ||
+            minimumRating !== null) && (
             <button
               type="button"
               onClick={() => {
                 setSelectedCategoryId('all');
                 setSearchQuery('');
+                setMinimumRating(null);
               }}
               className="text-xs font-semibold text-[#2563EB] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
             >
