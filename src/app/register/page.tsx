@@ -16,6 +16,26 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [registered, setRegistered] = useState(false);
 
+  const passwordStrengthScore = [
+    password.length >= 8,
+    /[A-Z]/.test(password),
+    /[a-z]/.test(password),
+    /\d/.test(password),
+    /[^A-Za-z0-9]/.test(password),
+  ].filter(Boolean).length;
+  const passwordStrength =
+    passwordStrengthScore >= 4
+      ? 'Strong'
+      : passwordStrengthScore >= 2
+      ? 'Medium'
+      : 'Weak';
+  const strengthColor =
+    passwordStrength === 'Strong'
+      ? 'bg-emerald-500'
+      : passwordStrength === 'Medium'
+      ? 'bg-amber-500'
+      : 'bg-red-500';
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
@@ -126,6 +146,30 @@ export default function RegisterPage() {
                   required
                 />
                 <p className="mt-1 text-xs text-slate-500">Use at least 8 characters.</p>
+                <div className="mt-2" aria-live="polite" aria-atomic="true">
+                  <div
+                    className="flex gap-1"
+                    role="meter"
+                    aria-label="Password strength"
+                    aria-valuemin={0}
+                    aria-valuemax={5}
+                    aria-valuenow={passwordStrengthScore}
+                    aria-valuetext={password ? passwordStrength : 'No password entered'}
+                  >
+                    {[1, 2, 3, 4, 5].map((segment) => (
+                      <span
+                        key={segment}
+                        className={`h-1.5 flex-1 rounded-full ${
+                          passwordStrengthScore >= segment ? strengthColor : 'bg-slate-200'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    ))}
+                  </div>
+                  <p className="mt-1 text-xs text-slate-600">
+                    Password strength: <span className="font-semibold">{password ? passwordStrength : 'Enter a password'}</span>
+                  </p>
+                </div>
               </div>
 
               <div>
