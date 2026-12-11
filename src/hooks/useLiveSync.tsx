@@ -74,14 +74,34 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
   const [activeTechnicianId, setActiveTechnicianId] = useState('tech-vikram');
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const channelRef = useRef<BroadcastChannel | null>(null);
+  const toastTimeoutsRef = useRef(new Map<string, number>());
+
+  const dismissToast = useCallback((id: string) => {
+    const timeout = toastTimeoutsRef.current.get(id);
+    if (timeout !== undefined) {
+      window.clearTimeout(timeout);
+      toastTimeoutsRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((toast) => toast.id !== id));
+  }, []);
 
   const notify = useCallback((toast: Omit<ToastMessage, 'id'>) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     setToasts((prev) => [...prev, { ...toast, id }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3800);
-  }, []);
+    const timeout = window.setTimeout(
+      () => dismissToast(id),
+      toast.variant === 'success' ? 4000 : 3800
+    );
+    toastTimeoutsRef.current.set(id, timeout);
+  }, [dismissToast]);
+
+  useEffect(
+    () => () => {
+      toastTimeoutsRef.current.forEach((timeout) => window.clearTimeout(timeout));
+      toastTimeoutsRef.current.clear();
+    },
+    []
+  );
 
   const refresh = useCallback(async () => {
     try {
