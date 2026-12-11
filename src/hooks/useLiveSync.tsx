@@ -26,6 +26,7 @@ interface ToastMessage {
 
 interface LiveSyncContextValue {
   snapshot: AppSnapshot | null;
+  snapshotError: string | null;
   loading: boolean;
   connected: boolean;
   activeTechnicianId: string;
@@ -87,6 +88,7 @@ const LiveSyncContext = createContext<LiveSyncContextValue | null>(null);
 
 export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
   const [snapshot, setSnapshot] = useState<AppSnapshot | null>(null);
+  const [snapshotError, setSnapshotError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [connected, setConnected] = useState(false);
   const [activeTechnicianId, setActiveTechnicianId] = useState('tech-vikram');
@@ -124,11 +126,12 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       const res = await fetch('/api/bootstrap', { cache: 'no-store' });
-      if (res.ok) {
-        const data = (await res.json()) as AppSnapshot;
-        setSnapshot(data);
-      }
+      if (!res.ok) throw new Error(`Dashboard refresh failed (${res.status}).`);
+      const data = (await res.json()) as AppSnapshot;
+      setSnapshot(data);
+      setSnapshotError(null);
     } catch (err) {
+      setSnapshotError(err instanceof Error ? err.message : 'Dashboard refresh failed.');
       console.error('Failed to fetch snapshot:', err);
     } finally {
       setLoading(false);
@@ -411,6 +414,7 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
     <LiveSyncContext.Provider
       value={{
         snapshot,
+        snapshotError,
         loading,
         connected,
         activeTechnicianId,
