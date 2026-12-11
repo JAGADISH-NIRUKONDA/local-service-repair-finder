@@ -13,6 +13,7 @@ import {
   Booking,
   KycStatus,
   ProviderHoliday,
+  ProviderServiceArea,
 } from '@/lib/types';
 import type { WeeklyWorkingHours } from '@/lib/types';
 
@@ -70,6 +71,7 @@ interface LiveSyncContextValue {
   }) => Promise<void>;
   updateTechnicianWorkingHours: (technicianId: string, workingHours: WeeklyWorkingHours) => Promise<void>;
   updateTechnicianHolidays: (technicianId: string, holidays: ProviderHoliday[]) => Promise<void>;
+  updateTechnicianServiceAreas: (technicianId: string, serviceAreas: ProviderServiceArea[]) => Promise<void>;
   updateTechnicianKyc: (technicianId: string, kycStatus: KycStatus) => Promise<void>;
   updateCategoryRate: (
     categoryId: string,
@@ -309,6 +311,23 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
     [broadcastSync]
   );
 
+  const updateTechnicianServiceAreas = useCallback(
+    async (technicianId: string, serviceAreas: ProviderServiceArea[]) => {
+      const res = await fetch('/api/technicians', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ technicianId, serviceAreas }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update service areas');
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      broadcastSync();
+    },
+    [broadcastSync]
+  );
+
   const updateTechnicianKyc = useCallback(
     async (technicianId: string, kycStatus: KycStatus) => {
       const res = await fetch('/api/technicians', {
@@ -384,6 +403,7 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
         updateTechnicianAvailability,
         updateTechnicianWorkingHours,
         updateTechnicianHolidays,
+        updateTechnicianServiceAreas,
         updateTechnicianKyc,
         updateCategoryRate,
         resolveDispute,

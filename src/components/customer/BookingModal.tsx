@@ -215,6 +215,11 @@ export function BookingModal({
             aria-label="Service address"
             required
           />
+          {technician.serviceAreas?.length ? (
+            <p className="-mt-2 text-[11px] leading-4 text-slate-500">
+              Include the configured PIN code, locality, or city (the most specific configured area) in the service address.
+            </p>
+          ) : null}
           <Input
             value={landmark}
             onChange={(e) => setLandmark(e.target.value)}
