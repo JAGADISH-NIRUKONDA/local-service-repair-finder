@@ -20,6 +20,7 @@ import { isTechnicianAvailable, type AvailabilityUpdate } from './providerAvaila
 import { isBookingWithinWorkingHours, type WeeklyWorkingHours } from './providerWorkingHours';
 import { matchesServiceAreaAddress } from './providerServiceAreas';
 import { isDailyJobCapacityReached, validateDailyJobCapacity } from './providerJobCapacity';
+import { assertCanRespondToIncomingRequest } from './providerIncomingRequests';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
@@ -318,10 +319,9 @@ export function updateBooking(
 
   switch (input.action) {
     case 'ACCEPT': {
-      if (input.technicianId) {
-        booking.technicianId = input.technicianId;
-      }
-      const tech = db.technicians.find((t) => t.id === booking.technicianId);
+      assertCanRespondToIncomingRequest(booking, input.technicianId);
+      const tech = db.technicians.find((t) => t.id === input.technicianId);
+      if (!tech) throw new Error('Provider not found.');
       appendTimeline(
         'ASSIGNED',
         `${tech?.name ?? 'Technician'} accepted the job for ${booking.scheduledSlot}`
@@ -330,6 +330,7 @@ export function updateBooking(
     }
 
     case 'DECLINE': {
+      assertCanRespondToIncomingRequest(booking, input.technicianId);
       const tech = db.technicians.find((t) => t.id === booking.technicianId);
       appendTimeline(
         'DECLINED',
