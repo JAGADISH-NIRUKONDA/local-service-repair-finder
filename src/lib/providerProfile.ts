@@ -1,4 +1,5 @@
 import type { Technician } from './types';
+import { parseWeeklyWorkingHours } from './providerWorkingHours';
 
 const PROFILE_FIELD_COUNT = 10;
 
@@ -36,6 +37,7 @@ export function parseProviderTechnician(value: unknown): Technician | null {
     unavailableUntil: typeof record.unavailableUntil === 'string' ? record.unavailableUntil : undefined,
     unavailabilityReason: typeof record.unavailabilityReason === 'string' ? record.unavailabilityReason : undefined,
     manualAvailabilityEnabled: typeof record.manualAvailabilityEnabled === 'boolean' ? record.manualAvailabilityEnabled : undefined,
+    workingHours: parseWeeklyWorkingHours(record.workingHours),
     kycStatus: record.kycStatus,
     avatarInitials:
       typeof record.avatarInitials === 'string' ? record.avatarInitials : '',

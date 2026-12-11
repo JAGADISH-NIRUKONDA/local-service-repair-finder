@@ -12,6 +12,7 @@ import { ProviderJobStatistics } from '@/components/provider/ProviderJobStatisti
 import { ProviderEarningsSummary } from '@/components/provider/ProviderEarningsSummary';
 import { ProviderPerformanceSummary } from '@/components/provider/ProviderPerformanceSummary';
 import { ProviderAvailabilityManagement } from '@/components/provider/ProviderAvailabilityManagement';
+import { ProviderWorkingHours } from '@/components/provider/ProviderWorkingHours';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { parseProviderTechnician } from '@/lib/providerProfile';
@@ -24,6 +25,7 @@ export default function TechnicianDashboardPage() {
     setActiveTechnicianId,
     refresh,
     updateTechnicianAvailability,
+    updateTechnicianWorkingHours,
     updateBookingAction,
     notify,
   } = useLiveSync();
@@ -230,6 +232,12 @@ export default function TechnicianDashboardPage() {
         key={currentTech.id}
         technician={currentTech}
         onSave={updateTechnicianAvailability}
+      />
+
+      <ProviderWorkingHours
+        key={`working-hours-${currentTech.id}`}
+        technician={currentTech}
+        onSave={updateTechnicianWorkingHours}
       />
 
       <ProviderJobStatistics bookings={bookings} providerId={currentTech.id} />
