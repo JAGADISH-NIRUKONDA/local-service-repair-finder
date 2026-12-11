@@ -22,6 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { matchesServiceAreaQuery } from '@/lib/providerServiceAreas';
+import { isTechnicianAvailable } from '@/lib/providerAvailability';
 
 const KEYWORD_CATEGORY_MAP: Record<string, string[]> = {
   plumber: ['tap', 'leak', 'pipe', 'sink', 'drain', 'flush', 'toilet', 'water', 'plumb'],
@@ -47,6 +48,7 @@ export default function CustomerDiscoveryPage() {
   const [maxInspectionFee, setMaxInspectionFee] = useState<number | null>(null);
   const [providerSort, setProviderSort] =
     useState<ProviderSortOption>('recommended');
+  const [availableOnly, setAvailableOnly] = useState(false);
   const [bookingTarget, setBookingTarget] = useState<{
     technician: Technician;
     category: ServiceCategory;
@@ -220,6 +222,7 @@ export default function CustomerDiscoveryPage() {
           categories[0];
         return !feeCategory || feeCategory.baseInspectionFee <= maxInspectionFee;
       })
+      .filter((tech) => !availableOnly || isTechnicianAvailable(tech))
       .sort((a, b) => {
         if (providerSort === 'rating') {
           return b.rating - a.rating || a.distanceKm - b.distanceKm;
@@ -240,6 +243,7 @@ export default function CustomerDiscoveryPage() {
     locationQuery,
     maxInspectionFee,
     providerSort,
+    availableOnly,
     selectedCategoryId,
     searchQuery,
     matchedCategoryFromSearch,
@@ -516,6 +520,15 @@ export default function CustomerDiscoveryPage() {
             <option value="eta">Fastest arrival</option>
           </select>
         </label>
+        <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+          <input
+            type="checkbox"
+            checked={availableOnly}
+            onChange={(event) => setAvailableOnly(event.target.checked)}
+            className="h-4 w-4 rounded border-slate-300 accent-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+          />
+          Only show technicians available now
+        </label>
         <p className="sr-only" aria-live="polite" aria-atomic="true">
           {verifiedTechnicians.length} matching service {verifiedTechnicians.length === 1 ? 'provider' : 'providers'} found.
         </p>
@@ -545,7 +558,8 @@ export default function CustomerDiscoveryPage() {
           {(selectedCategoryId !== 'all' ||
             searchQuery.trim() ||
             locationQuery.trim() ||
-            maxInspectionFee !== null) && (
+            maxInspectionFee !== null ||
+            availableOnly) && (
             <button
               type="button"
               onClick={() => {
@@ -553,6 +567,7 @@ export default function CustomerDiscoveryPage() {
                 setSearchQuery('');
                 setLocationQuery('');
                 setMaxInspectionFee(null);
+                setAvailableOnly(false);
               }}
               className="text-xs font-semibold text-[#2563EB] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
             >
