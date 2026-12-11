@@ -1,13 +1,35 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowUpRight, Radio, ShieldCheck, UserPlus, Wrench } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Radio,
+  ShieldCheck,
+  UserPlus,
+  Wifi,
+  WifiOff,
+  Wrench,
+} from 'lucide-react';
 import { useLiveSync } from '@/hooks/useLiveSync';
 
 export function TopNavbar() {
   const pathname = usePathname() || '/';
   const { snapshot, connected } = useLiveSync();
+  const [isOnline, setIsOnline] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const updateNetworkStatus = () => setIsOnline(navigator.onLine);
+    updateNetworkStatus();
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+
+    return () => {
+      window.removeEventListener('online', updateNetworkStatus);
+      window.removeEventListener('offline', updateNetworkStatus);
+    };
+  }, []);
 
   const activeBooking = snapshot?.bookings.find(
     (b) => b.status !== 'COMPLETED' && b.status !== 'DECLINED'
@@ -46,6 +68,35 @@ export function TopNavbar() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          <div
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs font-medium sm:px-3 ${
+              isOnline === false
+                ? 'border-red-200 bg-red-50 text-red-700'
+                : isOnline === true
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                : 'border-[#E2E8F0] bg-slate-50 text-slate-600'
+            }`}
+          >
+            {isOnline === false ? (
+              <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">
+              {isOnline === null
+                ? 'Checking network'
+                : isOnline
+                ? 'Online'
+                : 'Offline'}
+            </span>
+            <span className="sr-only">
+              Network status: {isOnline === null ? 'checking' : isOnline ? 'online' : 'offline'}
+            </span>
+          </div>
+
           <div className="hidden items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600 md:flex">
             <Radio
               className={`h-3.5 w-3.5 ${
