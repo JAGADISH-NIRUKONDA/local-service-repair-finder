@@ -106,6 +106,20 @@ export function ProviderList({
                       <p className="mt-0.5 text-xs font-medium text-slate-500">
                         {tech.specialty}
                       </p>
+                      {tech.kycCertificateName && (
+                        <p
+                          className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700"
+                          title={tech.kycCertificateName}
+                        >
+                          <ShieldCheck
+                            className="h-3.5 w-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span className="line-clamp-1">
+                            {tech.kycCertificateName}
+                          </span>
+                        </p>
+                      )}
                       <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-600">
                         <span className="inline-flex items-center gap-1 font-semibold text-amber-600 tabular-nums">
                           <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
