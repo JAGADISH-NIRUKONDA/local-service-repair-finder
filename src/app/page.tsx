@@ -569,9 +569,7 @@ const completedBookingCount = bookings.filter(
           selectedCategoryId={selectedCategoryId}
           popularCategoryId={popularCategoryId}
           availableProviderCounts={availableProviderCounts}
-          onSelect={setSelectedCategoryId}
-
-onSelect={selectCategory}
+          onSelect={selectCategory}
 
         />
       </div>
