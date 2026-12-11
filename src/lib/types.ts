@@ -148,6 +148,7 @@ export interface Booking {
   createdAt: string;
   updatedAt: string;
   arrivedAt?: string;
+  repairStartedAt?: string;
 }
 
 export interface DisputeRecord {

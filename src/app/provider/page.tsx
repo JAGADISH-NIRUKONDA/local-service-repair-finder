@@ -228,10 +228,14 @@ export default function TechnicianDashboardPage() {
   const handleVerifyOtp = async (bookingId: string, otp: string) => {
     setBusyJobId(bookingId);
     try {
-      await updateBookingAction(bookingId, { action: 'VERIFY_OTP', otp });
+      await updateBookingAction(bookingId, {
+        action: 'VERIFY_OTP',
+        otp,
+        technicianId: currentTech.id,
+      });
       notify({
-        title: 'Safety OTP Verified',
-        description: 'Repair started • Base inspection fee waived.',
+        title: 'Repair started',
+        description: 'Safety OTP verified • Base inspection fee waived.',
         variant: 'success',
       });
     } catch (err) {
