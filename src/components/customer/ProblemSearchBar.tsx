@@ -1,6 +1,10 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { Search, X } from 'lucide-react';
+
+const SEARCH_HISTORY_STORAGE_KEY = 'fixtrust-search-history';
+const MAX_SEARCH_HISTORY_ITEMS = 5;
 
 const QUICK_PROBLEMS = [
   'Tap leaking',
@@ -16,6 +20,59 @@ interface ProblemSearchBarProps {
 }
 
 export function ProblemSearchBar({ value, onChange }: ProblemSearchBarProps) {
+  const [searchHistory, setSearchHistory] = useState<string[]>([]);
+
+  useEffect(() => {
+    try {
+      const savedHistory = window.localStorage.getItem(SEARCH_HISTORY_STORAGE_KEY);
+      if (savedHistory) {
+        const parsed: unknown = JSON.parse(savedHistory);
+        if (Array.isArray(parsed)) {
+          setSearchHistory(
+            parsed
+              .filter(
+                (item): item is string =>
+                  typeof item === 'string' && item.trim().length > 0
+              )
+              .slice(0, MAX_SEARCH_HISTORY_ITEMS)
+          );
+        }
+      }
+    } catch (error) {
+      console.error('Failed to load search history:', error);
+    }
+  }, []);
+
+  const recordSearch = (search: string) => {
+    const normalizedSearch = search.trim();
+    if (!normalizedSearch) return;
+
+    const updatedHistory = [
+      normalizedSearch,
+      ...searchHistory.filter(
+        (item) => item.toLowerCase() !== normalizedSearch.toLowerCase()
+      ),
+    ].slice(0, MAX_SEARCH_HISTORY_ITEMS);
+    setSearchHistory(updatedHistory);
+    try {
+      window.localStorage.setItem(
+        SEARCH_HISTORY_STORAGE_KEY,
+        JSON.stringify(updatedHistory)
+      );
+    } catch (error) {
+      console.error('Failed to save search history:', error);
+    }
+  };
+
+  const clearSearchHistory = () => {
+    setSearchHistory([]);
+    try {
+      window.localStorage.removeItem(SEARCH_HISTORY_STORAGE_KEY);
+    } catch (error) {
+      console.error('Failed to clear search history:', error);
+    }
+  };
+
   return (
     <div className="space-y-2.5">
       <div className="relative">
@@ -26,6 +83,7 @@ export function ProblemSearchBar({ value, onChange }: ProblemSearchBarProps) {
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Escape' && value) onChange('');
+            if (e.key === 'Enter') recordSearch(value);
           }}
           maxLength={100}
           placeholder='Describe your issue in plain words (e.g., "Tap leaking", "Fan not spinning")...'
@@ -65,7 +123,14 @@ export function ProblemSearchBar({ value, onChange }: ProblemSearchBarProps) {
               key={sample}
               type="button"
               aria-pressed={active}
-              onClick={() => onChange(active ? '' : sample)}
+              onClick={() => {
+                if (active) {
+                  onChange('');
+                } else {
+                  onChange(sample);
+                  recordSearch(sample);
+                }
+              }}
               className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                 active
                   ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]'
@@ -77,6 +142,38 @@ export function ProblemSearchBar({ value, onChange }: ProblemSearchBarProps) {
           );
         })}
       </div>
+
+      {searchHistory.length > 0 && (
+        <div className="space-y-2" aria-label="Recent searches">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-slate-500">
+              Recent searches (saved on this device)
+            </p>
+            <button
+              type="button"
+              onClick={clearSearchHistory}
+              className="text-xs font-semibold text-[#2563EB] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+            >
+              Clear history
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {searchHistory.map((search) => (
+              <button
+                key={search}
+                type="button"
+                onClick={() => {
+                  onChange(search);
+                  recordSearch(search);
+                }}
+                className="rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-xs text-slate-600 hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+              >
+                {search}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
