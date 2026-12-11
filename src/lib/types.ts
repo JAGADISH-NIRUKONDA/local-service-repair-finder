@@ -147,6 +147,7 @@ export interface Booking {
   timeline: BookingTimelineEvent[];
   createdAt: string;
   updatedAt: string;
+  arrivedAt?: string;
 }
 
 export interface DisputeRecord {

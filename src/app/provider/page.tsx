@@ -202,6 +202,29 @@ export default function TechnicianDashboardPage() {
     }
   };
 
+  const handleMarkArrived = async (bookingId: string) => {
+    setBusyJobId(bookingId);
+    try {
+      await updateBookingAction(bookingId, {
+        action: 'ARRIVE',
+        technicianId: currentTech.id,
+      });
+      notify({
+        title: 'Arrival recorded',
+        description: 'The booking now shows your arrival time.',
+        variant: 'success',
+      });
+    } catch (err) {
+      notify({
+        title: 'Could not record arrival',
+        description: err instanceof Error ? err.message : 'Error',
+        variant: 'error',
+      });
+    } finally {
+      setBusyJobId(null);
+    }
+  };
+
   const handleVerifyOtp = async (bookingId: string, otp: string) => {
     setBusyJobId(bookingId);
     try {
@@ -376,6 +399,7 @@ export default function TechnicianDashboardPage() {
                 job={job}
                 category={categories.find((c) => c.id === job.categoryId)}
                 onStartTravel={handleStartTravel}
+                onMarkArrived={handleMarkArrived}
                 onVerifyOtp={handleVerifyOtp}
                 onComplete={handleComplete}
                 busy={busyJobId === job.id}
