@@ -21,6 +21,7 @@ import type { ProviderRescheduleSlot } from '@/lib/providerRescheduling';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { parseProviderTechnician } from '@/lib/providerProfile';
+import { getProviderActiveJobs } from '@/lib/providerActiveJobs';
 import { getProviderIncomingRequests } from '@/lib/providerIncomingRequests';
 
 export default function TechnicianDashboardPage() {
@@ -70,13 +71,9 @@ export default function TechnicianDashboardPage() {
     ? getProviderIncomingRequests(bookings, currentTech.id)
     : [];
 
-  // Show active jobs assigned to the current technician (or any active ASSIGNED/ON_THE_WAY/IN_PROGRESS job)
-  const activeExecutionJobs = bookings.filter(
-    (b) =>
-      b.status === 'ASSIGNED' ||
-      b.status === 'ON_THE_WAY' ||
-      b.status === 'IN_PROGRESS'
-  );
+  const activeExecutionJobs = currentTech
+    ? getProviderActiveJobs(bookings, currentTech.id)
+    : [];
 
   const completedJobs = bookings.filter((b) => b.status === 'COMPLETED');
 
@@ -341,26 +338,31 @@ export default function TechnicianDashboardPage() {
         busyId={busyJobId}
       />
 
-      {/* Active Job Execution & Billing */}
+      {/* Provider Active Job Details, Execution & Billing */}
       <section className="space-y-3">
         <div className="flex items-center gap-2">
           <Wrench className="h-4.5 w-4.5 text-[#2563EB]" />
           <h2 className="font-heading text-lg font-bold text-slate-900">
-            Active Job Execution & Billing
+            Active Job Details & Execution
           </h2>
           <Badge variant="blue" className="tabular-nums">
             {activeExecutionJobs.length} active
           </Badge>
         </div>
 
+        {snapshotError && (
+          <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            Job refresh failed: {snapshotError}. Displayed job details may be out of date.
+          </p>
+        )}
+
         {activeExecutionJobs.length === 0 ? (
           <Card className="p-6 text-center">
             <p className="text-sm font-semibold text-slate-700">
-              No active jobs in execution
+              No active jobs
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Accept an incoming request above to start navigation, OTP
-              verification, and billing.
+              Jobs assigned to you will appear here with their appointment details and current workflow stage.
             </p>
           </Card>
         ) : (
