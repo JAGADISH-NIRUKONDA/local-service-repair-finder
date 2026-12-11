@@ -56,6 +56,13 @@ interface LiveSyncContextValue {
     }
   ) => Promise<Booking>;
   toggleTechnicianOnline: (technicianId: string, isOnline: boolean) => Promise<void>;
+  updateTechnicianAvailability: (input: {
+    technicianId: string;
+    isOnline: boolean;
+    unavailableFrom: string | null;
+    unavailableUntil: string | null;
+    unavailabilityReason: string;
+  }) => Promise<void>;
   updateTechnicianKyc: (technicianId: string, kycStatus: KycStatus) => Promise<void>;
   updateCategoryRate: (
     categoryId: string,
@@ -235,6 +242,29 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
     [broadcastSync]
   );
 
+  const updateTechnicianAvailability = useCallback(
+    async (input: {
+      technicianId: string;
+      isOnline: boolean;
+      unavailableFrom: string | null;
+      unavailableUntil: string | null;
+      unavailabilityReason: string;
+    }) => {
+      const res = await fetch('/api/technicians', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update availability');
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      broadcastSync();
+    },
+    [broadcastSync]
+  );
+
   const updateTechnicianKyc = useCallback(
     async (technicianId: string, kycStatus: KycStatus) => {
       const res = await fetch('/api/technicians', {
@@ -307,6 +337,7 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
         createBooking,
         updateBookingAction,
         toggleTechnicianOnline,
+        updateTechnicianAvailability,
         updateTechnicianKyc,
         updateCategoryRate,
         resolveDispute,
