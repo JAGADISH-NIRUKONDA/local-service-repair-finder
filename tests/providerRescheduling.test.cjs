@@ -118,8 +118,26 @@ test('rejects a slot that overlaps another assigned provider booking', () => {
       slot,
       now
     ),
-    /conflicts with another active booking/
+    /conflicts with booking booking-2/
   );
+});
+
+test('ignores the booking being moved when checking its new slot', () => {
+  const current = booking({
+    scheduledDate: slot.scheduledDate,
+    scheduledStartTime: '10:00',
+    scheduledEndTime: '12:00',
+  });
+  const newSlot = { ...slot, scheduledStartTime: '11:00', scheduledEndTime: '13:00' };
+
+  assert.doesNotThrow(() => validateProviderRescheduleSlot(
+    current,
+    'provider-1',
+    provider,
+    [current],
+    newSlot,
+    now
+  ));
 });
 
 test('prevents a second pending request for the same booking', () => {
