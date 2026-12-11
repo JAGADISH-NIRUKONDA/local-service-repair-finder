@@ -10,6 +10,25 @@ export type BookingStatus =
 
 export type KycStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
+export interface WorkingDayHours {
+  enabled: boolean;
+  start: string;
+  end: string;
+  breakStart: string;
+  breakEnd: string;
+}
+
+export type WorkingDayKey =
+  | 'monday'
+  | 'tuesday'
+  | 'wednesday'
+  | 'thursday'
+  | 'friday'
+  | 'saturday'
+  | 'sunday';
+
+export type WeeklyWorkingHours = Record<WorkingDayKey, WorkingDayHours>;
+
 export interface CustomerAccount {
   id: string;
   name: string;
@@ -60,6 +79,7 @@ export interface Technician {
   unavailableUntil?: string;
   unavailabilityReason?: string;
   manualAvailabilityEnabled?: boolean;
+  workingHours?: WeeklyWorkingHours;
 }
 
 export interface PricingBreakdown {
@@ -86,6 +106,9 @@ export interface Booking {
   technicianId: string | null;
   problemSummary: string;
   scheduledSlot: string;
+  scheduledDate?: string;
+  scheduledStartTime?: string;
+  scheduledEndTime?: string;
   address: string;
   landmark: string;
   status: BookingStatus;

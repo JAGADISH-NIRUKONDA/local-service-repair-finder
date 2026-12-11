@@ -13,6 +13,7 @@ import {
   Booking,
   KycStatus,
 } from '@/lib/types';
+import type { WeeklyWorkingHours } from '@/lib/types';
 
 interface ToastMessage {
   id: string;
@@ -36,6 +37,9 @@ interface LiveSyncContextValue {
     technicianId: string;
     problemSummary: string;
     scheduledSlot: string;
+    scheduledDate: string;
+    scheduledStartTime: string;
+    scheduledEndTime: string;
     address: string;
     landmark?: string;
   }) => Promise<Booking>;
@@ -63,6 +67,7 @@ interface LiveSyncContextValue {
     unavailableUntil: string | null;
     unavailabilityReason: string;
   }) => Promise<void>;
+  updateTechnicianWorkingHours: (technicianId: string, workingHours: WeeklyWorkingHours) => Promise<void>;
   updateTechnicianKyc: (technicianId: string, kycStatus: KycStatus) => Promise<void>;
   updateCategoryRate: (
     categoryId: string,
@@ -173,6 +178,9 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
       technicianId: string;
       problemSummary: string;
       scheduledSlot: string;
+      scheduledDate: string;
+      scheduledStartTime: string;
+      scheduledEndTime: string;
       address: string;
       landmark?: string;
     }) => {
@@ -265,6 +273,23 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
     [broadcastSync]
   );
 
+  const updateTechnicianWorkingHours = useCallback(
+    async (technicianId: string, workingHours: WeeklyWorkingHours) => {
+      const res = await fetch('/api/technicians', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ technicianId, workingHours }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update working hours');
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      broadcastSync();
+    },
+    [broadcastSync]
+  );
+
   const updateTechnicianKyc = useCallback(
     async (technicianId: string, kycStatus: KycStatus) => {
       const res = await fetch('/api/technicians', {
@@ -338,6 +363,7 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
         updateBookingAction,
         toggleTechnicianOnline,
         updateTechnicianAvailability,
+        updateTechnicianWorkingHours,
         updateTechnicianKyc,
         updateCategoryRate,
         resolveDispute,

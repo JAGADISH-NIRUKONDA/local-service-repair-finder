@@ -15,6 +15,7 @@ import { hashPassword } from './auth';
 import { CustomerAccount } from './types';
 import { calculateProviderNetEarning } from './providerEarnings';
 import { isTechnicianAvailable, type AvailabilityUpdate } from './providerAvailability';
+import { isBookingWithinWorkingHours, type WeeklyWorkingHours } from './providerWorkingHours';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
@@ -182,6 +183,9 @@ export interface CreateBookingInput {
   technicianId: string;
   problemSummary: string;
   scheduledSlot: string;
+  scheduledDate: string;
+  scheduledStartTime: string;
+  scheduledEndTime: string;
   address: string;
   landmark?: string;
 }
@@ -199,6 +203,14 @@ export function createBooking(input: CreateBookingInput): Booking {
   }
   if (!isTechnicianAvailable(technician)) {
     throw new Error('This provider is currently unavailable for new bookings. Please choose another provider.');
+  }
+  if (!isBookingWithinWorkingHours(
+    technician,
+    input.scheduledDate,
+    input.scheduledStartTime,
+    input.scheduledEndTime
+  )) {
+    throw new Error('The selected time is outside this provider’s working hours. Please choose another slot.');
   }
 
   const maxNum = db.bookings.reduce((max, b) => {
@@ -218,6 +230,9 @@ export function createBooking(input: CreateBookingInput): Booking {
     technicianId: technician.id,
     problemSummary: input.problemSummary.trim() || `${category.name} inspection & repair`,
     scheduledSlot: input.scheduledSlot,
+    scheduledDate: input.scheduledDate,
+    scheduledStartTime: input.scheduledStartTime,
+    scheduledEndTime: input.scheduledEndTime,
     address: input.address.trim(),
     landmark: input.landmark?.trim() || 'Main Gate Security',
     status: 'BOOKED',
@@ -401,6 +416,7 @@ export function updateTechnician(
     isOnline?: boolean;
     kycStatus?: KycStatus;
     availability?: AvailabilityUpdate;
+    workingHours?: WeeklyWorkingHours;
   }
 ) {
   const db = loadDb();
@@ -417,6 +433,9 @@ export function updateTechnician(
     tech.unavailableFrom = updates.availability.unavailableFrom ?? undefined;
     tech.unavailableUntil = updates.availability.unavailableUntil ?? undefined;
     tech.unavailabilityReason = updates.availability.unavailabilityReason || undefined;
+  }
+  if (updates.workingHours) {
+    tech.workingHours = updates.workingHours;
   }
   if (updates.kycStatus) {
     tech.kycStatus = updates.kycStatus;
