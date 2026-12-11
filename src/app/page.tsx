@@ -33,12 +33,14 @@ const KEYWORD_CATEGORY_MAP: Record<string, string[]> = {
 
 const EMPTY_CATEGORIES: ServiceCategory[] = [];
 const EMPTY_TECHNICIANS: Technician[] = [];
+const RECENT_CATEGORIES_STORAGE_KEY = 'fixtrust-recent-categories';
 
 export default function CustomerDiscoveryPage() {
   const { snapshot, loading } = useLiveSync();
   const [timeGreeting, setTimeGreeting] = useState<string | null>(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | 'all'>('all');
+  const [recentCategoryIds, setRecentCategoryIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [bookingTarget, setBookingTarget] = useState<{
     technician: Technician;
@@ -48,6 +50,31 @@ export default function CustomerDiscoveryPage() {
   const categories = snapshot?.categories ?? EMPTY_CATEGORIES;
   const allTechnicians = snapshot?.technicians ?? EMPTY_TECHNICIANS;
   const bookings = snapshot?.bookings ?? [];
+  const selectCategory = (categoryId: string | 'all') => {
+    setSelectedCategoryId(categoryId);
+    if (categoryId === 'all') return;
+
+    const updatedIds = [
+      categoryId,
+      ...recentCategoryIds.filter((id) => id !== categoryId),
+    ].slice(0, 3);
+    setRecentCategoryIds(updatedIds);
+    try {
+      window.localStorage.setItem(
+        RECENT_CATEGORIES_STORAGE_KEY,
+        updatedIds.join(',')
+      );
+    } catch (error) {
+      console.error('Failed to save recently viewed categories:', error);
+    }
+  };
+  const recentCategories = useMemo(
+    () =>
+      recentCategoryIds
+        .map((id) => categories.find((category) => category.id === id))
+        .filter((category): category is ServiceCategory => category !== undefined),
+    [categories, recentCategoryIds]
+  );
   const popularCategoryId = useMemo(() => {
     const bookingCounts = new Map<string, number>();
     bookings.forEach((booking) => {
@@ -102,6 +129,19 @@ export default function CustomerDiscoveryPage() {
     updateGreeting();
     const interval = window.setInterval(updateGreeting, 60_000);
     return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    try {
+      const savedIds = window.localStorage.getItem(
+        RECENT_CATEGORIES_STORAGE_KEY
+      );
+      if (savedIds) {
+        setRecentCategoryIds([...new Set(savedIds.split(',').filter(Boolean))].slice(0, 3));
+      }
+    } catch (error) {
+      console.error('Failed to load recently viewed categories:', error);
+    }
   }, []);
 
   const matchedCategoryFromSearch = useMemo(() => {
@@ -291,13 +331,36 @@ export default function CustomerDiscoveryPage() {
         </Card>
       </section>
 
+      {recentCategories.length > 0 && (
+        <section aria-labelledby="recent-categories-title" className="space-y-3">
+          <h2
+            id="recent-categories-title"
+            className="font-heading text-base font-bold text-slate-900"
+          >
+            Recently Viewed Categories
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {recentCategories.map((category) => (
+              <button
+                key={category.id}
+                type="button"
+                onClick={() => selectCategory(category.id)}
+                className="rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#2563EB] hover:text-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+              >
+                {category.name}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Visual Category Grid */}
       <div id="service-categories" className="scroll-mt-24">
         <CategoryGrid
           categories={categories}
           selectedCategoryId={selectedCategoryId}
           popularCategoryId={popularCategoryId}
-          onSelect={setSelectedCategoryId}
+          onSelect={selectCategory}
         />
       </div>
 
