@@ -21,6 +21,7 @@ import { BookingModal } from '@/components/customer/BookingModal';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { matchesServiceAreaQuery } from '@/lib/providerServiceAreas';
 
 const KEYWORD_CATEGORY_MAP: Record<string, string[]> = {
   plumber: ['tap', 'leak', 'pipe', 'sink', 'drain', 'flush', 'toilet', 'water', 'plumb'],
@@ -121,7 +122,8 @@ export default function CustomerDiscoveryPage() {
         return (
           tech.name.toLowerCase().includes(q) ||
           tech.specialty.toLowerCase().includes(q) ||
-          tech.area.toLowerCase().includes(q)
+          tech.area.toLowerCase().includes(q) ||
+          tech.serviceAreas?.some((area) => matchesServiceAreaQuery(area, q))
         );
       })
       .sort((a, b) => {

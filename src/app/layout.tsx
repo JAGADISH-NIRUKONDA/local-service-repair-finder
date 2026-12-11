@@ -36,8 +36,18 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-[#F8FAFC] text-slate-900 antialiased">
         <LiveSyncProvider>
+          <a
+            href="#main-content"
+            className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-[100] focus-visible:rounded-xl focus-visible:bg-white focus-visible:px-4 focus-visible:py-3 focus-visible:text-sm focus-visible:font-semibold focus-visible:text-[#1D4ED8] focus-visible:shadow-lg"
+          >
+            Skip to main content
+          </a>
           <TopNavbar />
-          <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 sm:pt-8">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 sm:pt-8"
+          >
             {children}
           </main>
           <DemoRoleSwitcher />

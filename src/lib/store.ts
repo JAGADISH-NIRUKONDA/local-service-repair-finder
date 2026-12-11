@@ -1,15 +1,26 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
+import { randomUUID } from 'node:crypto';
 import {
   AppSnapshot,
   Booking,
   BookingStatus,
   DatabaseState,
   KycStatus,
+  ProviderHoliday,
+  ProviderServiceArea,
 } from './types';
 import { createSeedData } from './seed';
 import { generateSafetyOtp } from './utils';
+import { hashPassword } from './auth';
+import { CustomerAccount } from './types';
+import { calculateProviderNetEarning } from './providerEarnings';
+import { isTechnicianAvailable, type AvailabilityUpdate } from './providerAvailability';
+import { isBookingWithinWorkingHours, type WeeklyWorkingHours } from './providerWorkingHours';
+import { matchesServiceAreaAddress } from './providerServiceAreas';
+import { isDailyJobCapacityReached, validateDailyJobCapacity } from './providerJobCapacity';
+import { assertCanRespondToIncomingRequest } from './providerIncomingRequests';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
@@ -35,7 +46,7 @@ function getGlobalStore(): GlobalStore {
   return globalForStore.__serviceFinderStore;
 }
 
-function persistDb(db: DatabaseState): void {
+function persistDb(db: DatabaseState, throwOnError = false): void {
   try {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -45,6 +56,9 @@ function persistDb(db: DatabaseState): void {
     fs.renameSync(tempPath, DB_PATH);
   } catch (err) {
     console.error('Failed to persist db.json:', err);
+    if (throwOnError) {
+      throw new Error('Could not save the account. Please try again.');
+    }
   }
 }
 
@@ -59,6 +73,7 @@ function loadDb(): DatabaseState {
       const raw = fs.readFileSync(DB_PATH, 'utf-8');
       const parsed = JSON.parse(raw) as DatabaseState;
       if (parsed?.categories?.length && parsed?.technicians?.length) {
+        parsed.users = Array.isArray(parsed.users) ? parsed.users : [];
         store.db = parsed;
         return store.db;
       }
@@ -93,6 +108,7 @@ export function subscribeUpdates(
 
 export function getSnapshot(): AppSnapshot {
   const db = loadDb();
+  const { users: _users, ...snapshotData } = db;
   const activeBookings = db.bookings.filter(
     (b) => b.status !== 'COMPLETED' && b.status !== 'DECLINED'
   ).length;
@@ -108,7 +124,12 @@ export function getSnapshot(): AppSnapshot {
   const openDisputes = db.disputes.filter((d) => d.status === 'OPEN').length;
 
   return {
-    ...db,
+    ...snapshotData,
+    technicians: db.technicians.map((technician) => ({
+      ...technician,
+      isOnline: isTechnicianAvailable(technician),
+      manualAvailabilityEnabled: technician.isOnline,
+    })),
     metrics: {
       activeBookings,
       completedBookings,
@@ -118,6 +139,41 @@ export function getSnapshot(): AppSnapshot {
       openDisputes,
     },
   };
+}
+
+export class EmailAlreadyRegisteredError extends Error {}
+
+export async function registerCustomerAccount(input: {
+  name: string;
+  email: string;
+  password: string;
+}): Promise<void> {
+  const db = loadDb();
+  const email = input.email.trim().toLowerCase();
+
+  if (db.users.some((user) => user.email === email)) {
+    throw new EmailAlreadyRegisteredError('An account with this email already exists.');
+  }
+
+  const passwordHash = await hashPassword(input.password);
+
+  // Check again after hashing so concurrent requests in this process cannot
+  // create duplicate email accounts.
+  if (db.users.some((user) => user.email === email)) {
+    throw new EmailAlreadyRegisteredError('An account with this email already exists.');
+  }
+
+  const account: CustomerAccount = {
+    id: randomUUID(),
+    name: input.name.trim(),
+    email,
+    passwordHash,
+    createdAt: new Date().toISOString(),
+  };
+  const updatedDb = { ...db, users: [...db.users, account] };
+
+  persistDb(updatedDb, true);
+  db.users = updatedDb.users;
 }
 
 export function getBookingById(id: string): Booking | undefined {
@@ -132,6 +188,9 @@ export interface CreateBookingInput {
   technicianId: string;
   problemSummary: string;
   scheduledSlot: string;
+  scheduledDate: string;
+  scheduledStartTime: string;
+  scheduledEndTime: string;
   address: string;
   landmark?: string;
 }
@@ -146,6 +205,31 @@ export function createBooking(input: CreateBookingInput): Booking {
   const technician = db.technicians.find((t) => t.id === input.technicianId);
   if (!technician) {
     throw new Error('Selected technician not found');
+  }
+  if (!isTechnicianAvailable(technician)) {
+    throw new Error('This provider is currently unavailable for new bookings. Please choose another provider.');
+  }
+  if (!isBookingWithinWorkingHours(
+    technician,
+    input.scheduledDate,
+    input.scheduledStartTime,
+    input.scheduledEndTime
+  )) {
+    throw new Error('The selected time is outside this provider’s working hours. Please choose another slot.');
+  }
+  if (!matchesServiceAreaAddress(technician, input.address)) {
+    throw new Error('This address is outside the provider’s configured service areas. Please choose another provider.');
+  }
+  if (technician.dailyJobCapacity !== undefined) {
+    // This synchronous capacity check and insertion run in one event-loop turn.
+    if (isDailyJobCapacityReached(
+      db.bookings,
+      technician.id,
+      input.scheduledDate,
+      technician.dailyJobCapacity
+    )) {
+      throw new Error('This provider has reached their job capacity for the selected day. Please choose another time or provider.');
+    }
   }
 
   const maxNum = db.bookings.reduce((max, b) => {
@@ -165,6 +249,9 @@ export function createBooking(input: CreateBookingInput): Booking {
     technicianId: technician.id,
     problemSummary: input.problemSummary.trim() || `${category.name} inspection & repair`,
     scheduledSlot: input.scheduledSlot,
+    scheduledDate: input.scheduledDate,
+    scheduledStartTime: input.scheduledStartTime,
+    scheduledEndTime: input.scheduledEndTime,
     address: input.address.trim(),
     landmark: input.landmark?.trim() || 'Main Gate Security',
     status: 'BOOKED',
@@ -232,10 +319,9 @@ export function updateBooking(
 
   switch (input.action) {
     case 'ACCEPT': {
-      if (input.technicianId) {
-        booking.technicianId = input.technicianId;
-      }
-      const tech = db.technicians.find((t) => t.id === booking.technicianId);
+      assertCanRespondToIncomingRequest(booking, input.technicianId);
+      const tech = db.technicians.find((t) => t.id === input.technicianId);
+      if (!tech) throw new Error('Provider not found.');
       appendTimeline(
         'ASSIGNED',
         `${tech?.name ?? 'Technician'} accepted the job for ${booking.scheduledSlot}`
@@ -244,6 +330,7 @@ export function updateBooking(
     }
 
     case 'DECLINE': {
+      assertCanRespondToIncomingRequest(booking, input.technicianId);
       const tech = db.technicians.find((t) => t.id === booking.technicianId);
       appendTimeline(
         'DECLINED',
@@ -327,7 +414,10 @@ export function updateBooking(
         const tech = db.technicians.find((t) => t.id === booking.technicianId);
         if (tech) {
           tech.completedJobs += 1;
-          tech.weeklyEarnings += booking.pricing.standardServiceCharge + Math.round(parts * 0.1);
+          tech.weeklyEarnings += calculateProviderNetEarning(
+            booking.pricing.standardServiceCharge,
+            parts
+          );
         }
       }
       break;
@@ -341,7 +431,15 @@ export function updateBooking(
 
 export function updateTechnician(
   technicianId: string,
-  updates: { isOnline?: boolean; kycStatus?: KycStatus }
+  updates: {
+    isOnline?: boolean;
+    kycStatus?: KycStatus;
+    availability?: AvailabilityUpdate;
+    workingHours?: WeeklyWorkingHours;
+    holidays?: ProviderHoliday[];
+    serviceAreas?: ProviderServiceArea[];
+    dailyJobCapacity?: number;
+  }
 ) {
   const db = loadDb();
   const tech = db.technicians.find((t) => t.id === technicianId);
@@ -351,6 +449,24 @@ export function updateTechnician(
 
   if (typeof updates.isOnline === 'boolean') {
     tech.isOnline = updates.isOnline;
+  }
+  if (updates.availability) {
+    tech.isOnline = updates.availability.isOnline;
+    tech.unavailableFrom = updates.availability.unavailableFrom ?? undefined;
+    tech.unavailableUntil = updates.availability.unavailableUntil ?? undefined;
+    tech.unavailabilityReason = updates.availability.unavailabilityReason || undefined;
+  }
+  if (updates.workingHours) {
+    tech.workingHours = updates.workingHours;
+  }
+  if (updates.holidays) {
+    tech.holidays = updates.holidays;
+  }
+  if (updates.serviceAreas) {
+    tech.serviceAreas = updates.serviceAreas;
+  }
+  if (updates.dailyJobCapacity !== undefined) {
+    tech.dailyJobCapacity = validateDailyJobCapacity(updates.dailyJobCapacity);
   }
   if (updates.kycStatus) {
     tech.kycStatus = updates.kycStatus;

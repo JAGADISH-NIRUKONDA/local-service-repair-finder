@@ -2,15 +2,24 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { BadgeCheck, CheckCircle2, Wrench } from 'lucide-react';
+import { CheckCircle2, Wrench } from 'lucide-react';
 import { useLiveSync } from '@/hooks/useLiveSync';
-import { EarningsSummary } from '@/components/provider/EarningsSummary';
 import { IncomingJobRadar } from '@/components/provider/IncomingJobRadar';
 import { JobExecutionCard } from '@/components/provider/JobExecutionCard';
 import { ProviderWelcomeGreeting } from '@/components/provider/ProviderWelcomeGreeting';
+import { ProviderProfileSummary } from '@/components/provider/ProviderProfileSummary';
+import { ProviderJobStatistics } from '@/components/provider/ProviderJobStatistics';
+import { ProviderEarningsSummary } from '@/components/provider/ProviderEarningsSummary';
+import { ProviderPerformanceSummary } from '@/components/provider/ProviderPerformanceSummary';
+import { ProviderAvailabilityManagement } from '@/components/provider/ProviderAvailabilityManagement';
+import { ProviderWorkingHours } from '@/components/provider/ProviderWorkingHours';
+import { ProviderHolidayManagement } from '@/components/provider/ProviderHolidayManagement';
+import { ProviderServiceAreaManagement } from '@/components/provider/ProviderServiceAreaManagement';
+import { ProviderDailyJobCapacity } from '@/components/provider/ProviderDailyJobCapacity';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { Switch } from '@/components/ui/switch';
+import { parseProviderTechnician } from '@/lib/providerProfile';
+import { getProviderIncomingRequests } from '@/lib/providerIncomingRequests';
 
 export default function TechnicianDashboardPage() {
   const {
@@ -18,7 +27,12 @@ export default function TechnicianDashboardPage() {
     loading,
     activeTechnicianId,
     setActiveTechnicianId,
-    toggleTechnicianOnline,
+    refresh,
+    updateTechnicianAvailability,
+    updateTechnicianWorkingHours,
+    updateTechnicianHolidays,
+    updateTechnicianServiceAreas,
+    updateTechnicianJobCapacity,
     updateBookingAction,
     notify,
   } = useLiveSync();
@@ -34,16 +48,24 @@ export default function TechnicianDashboardPage() {
     );
   }
 
-  const approvedTechs =
-    snapshot?.technicians.filter((t) => t.kycStatus === 'APPROVED') ?? [];
+  const technicians = Array.isArray(snapshot?.technicians)
+    ? snapshot.technicians.flatMap((record) => {
+        const technician = parseProviderTechnician(record);
+        return technician ? [technician] : [];
+      })
+    : [];
+  const approvedTechs = technicians.filter((t) => t.kycStatus === 'APPROVED');
   const currentTech =
     approvedTechs.find((t) => t.id === activeTechnicianId) ?? approvedTechs[0];
 
-  const bookings = snapshot?.bookings ?? [];
-  const categories = snapshot?.categories ?? [];
+  const bookings = Array.isArray(snapshot?.bookings) ? snapshot.bookings : [];
+  const categories = Array.isArray(snapshot?.categories)
+    ? snapshot.categories
+    : [];
 
-  // Show all pending BOOKED jobs on the live radar so any customer request can be picked up immediately
-  const incomingJobs = bookings.filter((b) => b.status === 'BOOKED');
+  const incomingJobs = currentTech
+    ? getProviderIncomingRequests(bookings, currentTech.id)
+    : [];
 
   // Show active jobs assigned to the current technician (or any active ASSIGNED/ON_THE_WAY/IN_PROGRESS job)
   const activeExecutionJobs = bookings.filter(
@@ -59,30 +81,22 @@ export default function TechnicianDashboardPage() {
     return (
       <Card className="p-8 text-center">
         <p className="font-heading text-lg font-bold text-slate-900">
-          No approved technicians available
+          {snapshot
+            ? 'No approved provider profile is available.'
+            : 'Provider profile could not be loaded.'}
         </p>
+        {!snapshot && (
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            className="mt-3 text-sm font-semibold text-[#2563EB] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+          >
+            Try again
+          </button>
+        )}
       </Card>
     );
   }
-
-  const handleToggleOnline = async (checked: boolean) => {
-    try {
-      await toggleTechnicianOnline(currentTech.id, checked);
-      notify({
-        title: checked ? 'You are now Online' : 'You are now Offline',
-        description: checked
-          ? 'Receiving incoming local repair requests.'
-          : 'Paused incoming job dispatch.',
-        variant: checked ? 'success' : 'default',
-      });
-    } catch (err) {
-      notify({
-        title: 'Status update failed',
-        description: err instanceof Error ? err.message : 'Please try again',
-        variant: 'error',
-      });
-    }
-  };
 
   const handleAccept = async (bookingId: string) => {
     setBusyJobId(bookingId);
@@ -110,7 +124,10 @@ export default function TechnicianDashboardPage() {
   const handleDecline = async (bookingId: string) => {
     setBusyJobId(bookingId);
     try {
-      await updateBookingAction(bookingId, { action: 'DECLINE' });
+      await updateBookingAction(bookingId, {
+        action: 'DECLINE',
+        technicianId: currentTech.id,
+      });
       notify({
         title: `Declined ${bookingId}`,
         description: 'Booking status updated.',
@@ -198,76 +215,69 @@ export default function TechnicianDashboardPage() {
     <div className="space-y-8">
       <ProviderWelcomeGreeting providerName={currentTech.name} />
 
-      {/* Technician Profile & Online/Offline Header */}
-      <Card className="p-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <div
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl font-heading text-lg font-bold text-white shadow-sm"
-              style={{ backgroundColor: currentTech.accentColor }}
-            >
-              {currentTech.avatarInitials}
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-heading text-xl font-extrabold text-slate-900">
-                  {currentTech.name}
-                </h1>
-                <Badge variant="emerald">
-                  <BadgeCheck className="h-3.5 w-3.5" />
-                  KYC Verified
-                </Badge>
-              </div>
-              <p className="mt-0.5 text-sm text-slate-500">
-                {currentTech.specialty} • {currentTech.area}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4">
-            {/* Switch Technician Profile for Demo Convenience */}
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="tech-profile-select"
-                className="text-xs font-semibold text-slate-500"
-              >
-                Acting as:
-              </label>
-              <select
-                id="tech-profile-select"
-                value={currentTech.id}
-                onChange={(e) => setActiveTechnicianId(e.target.value)}
-                className="h-9 rounded-xl border border-[#E2E8F0] bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus:border-[#2563EB] focus:outline-none"
-              >
-                {approvedTechs.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-slate-50 px-4 py-2.5">
-              <div>
-                <p className="text-xs font-bold text-slate-900">
-                  {currentTech.isOnline ? 'Online' : 'Offline'}
-                </p>
-                <p className="text-[11px] text-slate-500">
-                  Live dispatch status
-                </p>
-              </div>
-              <Switch
-                checked={currentTech.isOnline}
-                onCheckedChange={handleToggleOnline}
-                ariaLabel="Toggle technician online availability"
-              />
-            </div>
-          </div>
+      <ProviderProfileSummary technician={currentTech} categories={categories}>
+        <div className="flex items-center gap-2">
+          <label
+            htmlFor="tech-profile-select"
+            className="text-xs font-semibold text-slate-500"
+          >
+            Acting as:
+          </label>
+          <select
+            id="tech-profile-select"
+            value={currentTech.id}
+            onChange={(e) => setActiveTechnicianId(e.target.value)}
+            className="h-9 max-w-48 rounded-xl border border-[#E2E8F0] bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus:border-[#2563EB] focus:outline-none"
+          >
+            {approvedTechs.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name || 'Unnamed provider'}
+              </option>
+            ))}
+          </select>
         </div>
-      </Card>
 
-      {/* Earnings & Rating Summary */}
-      <EarningsSummary technician={currentTech} />
+      </ProviderProfileSummary>
+
+      <ProviderAvailabilityManagement
+        key={currentTech.id}
+        technician={currentTech}
+        onSave={updateTechnicianAvailability}
+      />
+
+      <ProviderWorkingHours
+        key={`working-hours-${currentTech.id}`}
+        technician={currentTech}
+        onSave={updateTechnicianWorkingHours}
+      />
+
+      <ProviderHolidayManagement
+        key={`holidays-${currentTech.id}`}
+        technician={currentTech}
+        onSave={updateTechnicianHolidays}
+      />
+
+      <ProviderServiceAreaManagement
+        key={`service-areas-${currentTech.id}`}
+        technician={currentTech}
+        onSave={updateTechnicianServiceAreas}
+      />
+
+      <ProviderDailyJobCapacity
+        key={`capacity-${currentTech.id}`}
+        technician={currentTech}
+        bookings={bookings}
+        onSave={updateTechnicianJobCapacity}
+      />
+
+      <ProviderJobStatistics bookings={bookings} providerId={currentTech.id} />
+
+      <ProviderEarningsSummary bookings={bookings} providerId={currentTech.id} />
+
+      <ProviderPerformanceSummary
+        bookings={bookings}
+        technician={currentTech}
+      />
 
       {/* Incoming Job Radar */}
       <IncomingJobRadar

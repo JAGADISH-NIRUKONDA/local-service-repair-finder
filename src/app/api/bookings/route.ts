@@ -18,15 +18,26 @@ export async function POST(request: NextRequest) {
       technicianId,
       problemSummary,
       scheduledSlot,
+      scheduledDate,
+      scheduledStartTime,
+      scheduledEndTime,
       address,
       landmark,
     } = body;
 
-    if (!categoryId || !technicianId || !scheduledSlot || !address?.trim()) {
+    if (
+      !categoryId ||
+      !technicianId ||
+      !scheduledSlot ||
+      !scheduledDate ||
+      !scheduledStartTime ||
+      !scheduledEndTime ||
+      !address?.trim()
+    ) {
       return NextResponse.json(
         {
           error:
-            'categoryId, technicianId, scheduledSlot, and address are required',
+            'categoryId, technicianId, scheduledSlot, schedule date and times, and address are required',
         },
         { status: 400 }
       );
@@ -39,6 +50,9 @@ export async function POST(request: NextRequest) {
       technicianId,
       problemSummary: problemSummary || 'General inspection & repair',
       scheduledSlot,
+      scheduledDate,
+      scheduledStartTime,
+      scheduledEndTime,
       address,
       landmark,
     });

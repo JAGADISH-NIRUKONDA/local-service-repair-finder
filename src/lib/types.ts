@@ -10,6 +10,46 @@ export type BookingStatus =
 
 export type KycStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
+export interface WorkingDayHours {
+  enabled: boolean;
+  start: string;
+  end: string;
+  breakStart: string;
+  breakEnd: string;
+}
+
+export type WorkingDayKey =
+  | 'monday'
+  | 'tuesday'
+  | 'wednesday'
+  | 'thursday'
+  | 'friday'
+  | 'saturday'
+  | 'sunday';
+
+export type WeeklyWorkingHours = Record<WorkingDayKey, WorkingDayHours>;
+
+export interface ProviderHoliday {
+  date: string;
+  reason?: string;
+}
+
+export interface ProviderServiceArea {
+  id: string;
+  city: string;
+  locality: string;
+  postalCode: string;
+  isPrimary: boolean;
+}
+
+export interface CustomerAccount {
+  id: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  createdAt: string;
+}
+
 export type CategoryIconName =
   | 'Wrench'
   | 'Zap'
@@ -48,6 +88,14 @@ export interface Technician {
   kycCertificateName: string;
   submittedAt: string;
   weeklyEarnings: number;
+  unavailableFrom?: string;
+  unavailableUntil?: string;
+  unavailabilityReason?: string;
+  manualAvailabilityEnabled?: boolean;
+  workingHours?: WeeklyWorkingHours;
+  holidays?: ProviderHoliday[];
+  serviceAreas?: ProviderServiceArea[];
+  dailyJobCapacity?: number;
 }
 
 export interface PricingBreakdown {
@@ -74,6 +122,9 @@ export interface Booking {
   technicianId: string | null;
   problemSummary: string;
   scheduledSlot: string;
+  scheduledDate?: string;
+  scheduledStartTime?: string;
+  scheduledEndTime?: string;
   address: string;
   landmark: string;
   status: BookingStatus;
@@ -107,6 +158,7 @@ export interface CityMetrics {
 }
 
 export interface DatabaseState {
+  users: CustomerAccount[];
   categories: ServiceCategory[];
   technicians: Technician[];
   bookings: Booking[];
@@ -114,6 +166,6 @@ export interface DatabaseState {
   avgResponseMinutes: number;
 }
 
-export interface AppSnapshot extends DatabaseState {
+export interface AppSnapshot extends Omit<DatabaseState, 'users'> {
   metrics: CityMetrics;
 }
