@@ -5,6 +5,7 @@ import { validateAvailabilityUpdate } from '@/lib/providerAvailability';
 import { validateWeeklyWorkingHours } from '@/lib/providerWorkingHours';
 import { validateProviderHolidays } from '@/lib/providerHolidays';
 import { validateProviderServiceAreas } from '@/lib/providerServiceAreas';
+import { validateDailyJobCapacity } from '@/lib/providerJobCapacity';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +32,7 @@ export async function PATCH(request: NextRequest) {
     const hasWorkingHours = Object.prototype.hasOwnProperty.call(body, 'workingHours');
     const hasHolidays = Object.prototype.hasOwnProperty.call(body, 'holidays');
     const hasServiceAreas = Object.prototype.hasOwnProperty.call(body, 'serviceAreas');
+    const hasDailyJobCapacity = Object.prototype.hasOwnProperty.call(body, 'dailyJobCapacity');
 
     if (!technicianId) {
       return NextResponse.json(
@@ -56,6 +58,9 @@ export async function PATCH(request: NextRequest) {
     const serviceAreas = hasServiceAreas
       ? validateProviderServiceAreas(body.serviceAreas)
       : undefined;
+    const dailyJobCapacity = hasDailyJobCapacity
+      ? validateDailyJobCapacity(body.dailyJobCapacity)
+      : undefined;
     const technician = updateTechnician(technicianId, {
       isOnline,
       kycStatus,
@@ -63,6 +68,7 @@ export async function PATCH(request: NextRequest) {
       workingHours,
       holidays,
       serviceAreas,
+      dailyJobCapacity,
     });
     return NextResponse.json({ technician, snapshot: getSnapshot() });
   } catch (err) {

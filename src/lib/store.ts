@@ -19,6 +19,7 @@ import { calculateProviderNetEarning } from './providerEarnings';
 import { isTechnicianAvailable, type AvailabilityUpdate } from './providerAvailability';
 import { isBookingWithinWorkingHours, type WeeklyWorkingHours } from './providerWorkingHours';
 import { matchesServiceAreaAddress } from './providerServiceAreas';
+import { isDailyJobCapacityReached, validateDailyJobCapacity } from './providerJobCapacity';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
@@ -217,6 +218,17 @@ export function createBooking(input: CreateBookingInput): Booking {
   }
   if (!matchesServiceAreaAddress(technician, input.address)) {
     throw new Error('This address is outside the provider’s configured service areas. Please choose another provider.');
+  }
+  if (technician.dailyJobCapacity !== undefined) {
+    // This synchronous capacity check and insertion run in one event-loop turn.
+    if (isDailyJobCapacityReached(
+      db.bookings,
+      technician.id,
+      input.scheduledDate,
+      technician.dailyJobCapacity
+    )) {
+      throw new Error('This provider has reached their job capacity for the selected day. Please choose another time or provider.');
+    }
   }
 
   const maxNum = db.bookings.reduce((max, b) => {
@@ -425,6 +437,7 @@ export function updateTechnician(
     workingHours?: WeeklyWorkingHours;
     holidays?: ProviderHoliday[];
     serviceAreas?: ProviderServiceArea[];
+    dailyJobCapacity?: number;
   }
 ) {
   const db = loadDb();
@@ -450,6 +463,9 @@ export function updateTechnician(
   }
   if (updates.serviceAreas) {
     tech.serviceAreas = updates.serviceAreas;
+  }
+  if (updates.dailyJobCapacity !== undefined) {
+    tech.dailyJobCapacity = validateDailyJobCapacity(updates.dailyJobCapacity);
   }
   if (updates.kycStatus) {
     tech.kycStatus = updates.kycStatus;
