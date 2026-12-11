@@ -409,7 +409,8 @@ export default function CustomerDiscoveryPage() {
                 : 'Available Verified Technicians'}
             </h2>
             <Badge variant="blue" className="tabular-nums">
-              {verifiedTechnicians.length} found
+              {verifiedTechnicians.length}{' '}
+              {verifiedTechnicians.length === 1 ? 'provider' : 'providers'} found
             </Badge>
           </div>
 
