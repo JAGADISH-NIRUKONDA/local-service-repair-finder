@@ -142,27 +142,40 @@ export function ProviderList({
                 </div>
 
                 {/* Transparent Upfront Fee Box */}
-                <div className="mt-4 flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-slate-50/80 px-3.5 py-2.5">
-                  <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                      Fixed Base Inspection Fee
-                    </p>
-                    <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-[#059669]">
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                      Waived if repair proceeds
-                    </p>
-                  </div>
-                  <div className="text-right">
+                <div className="mt-4 rounded-xl border border-[#E2E8F0] bg-slate-50/80 px-3.5 py-2.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        {primaryCategory.name} inspection fee
+                      </p>
+                      <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-[#059669]">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        Waived if repair proceeds
+                      </p>
+                    </div>
                     <p className="font-heading text-xl font-extrabold text-slate-900">
                       <AnimatedNumber
                         value={primaryCategory.baseInspectionFee}
                         prefix="₹"
                       />
                     </p>
-                    <p className="text-[11px] text-slate-500">
-                      {primaryCategory.name}
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-3 border-t border-[#E2E8F0] pt-2">
+                    <div>
+                      <p className="text-xs font-semibold text-slate-700">
+                        Standard service charge
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        If repair proceeds
+                      </p>
+                    </div>
+                    <p className="text-sm font-bold tabular-nums text-slate-900">
+                      ₹{primaryCategory.standardServiceCharge}
                     </p>
                   </div>
+                  <p className="mt-2 text-[11px] text-slate-500">
+                    Spare parts and platform charges may apply.
+                  </p>
                 </div>
               </div>
 
