@@ -20,6 +20,7 @@ import { BookingProgress } from '@/components/tracker/BookingProgress';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { getGoogleMapsSearchUrl } from '@/lib/providerMaps';
 
 interface JobExecutionCardProps {
   job: Booking;
@@ -53,6 +54,8 @@ export function JobExecutionCard({
   const parsedParts = Math.max(0, Math.round(Number(partsCost) || 0));
   const projectedTotal =
     job.pricing.standardServiceCharge + parsedParts + job.pricing.platformFee;
+  const serviceAddress = typeof job.address === 'string' ? job.address.trim() : '';
+  const mapsUrl = getGoogleMapsSearchUrl(serviceAddress);
 
   useEffect(
     () => () => {
@@ -76,7 +79,7 @@ export function JobExecutionCard({
 
   const copyServiceAddress = async () => {
     try {
-      await navigator.clipboard.writeText(job.address);
+      await navigator.clipboard.writeText(serviceAddress);
       showAddressCopyFeedback('Service address copied.');
     } catch {
       showAddressCopyFeedback('Could not copy the address. Please copy it manually.');
@@ -112,8 +115,8 @@ export function JobExecutionCard({
           <div className="mt-1">
             <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
               <MapPin className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
-              <span>{job.customerName || 'Customer name unavailable'} · {job.address || 'Address unavailable'}</span>
-              {job.address.trim() && (
+              <span>{job.customerName || 'Customer name unavailable'} · {serviceAddress || 'Address unavailable'}</span>
+              {mapsUrl && (
                 <>
                   <button
                     type="button"
@@ -124,14 +127,14 @@ export function JobExecutionCard({
                     <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                   <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.address)}`}
+                    href={mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="Open in Google Maps"
+                    aria-label="Open customer address in Google Maps"
                     className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Open in Google Maps</span>
+                    <span>Open in Maps</span>
                   </a>
                 </>
               )}
