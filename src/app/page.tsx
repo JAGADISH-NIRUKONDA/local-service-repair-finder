@@ -375,6 +375,9 @@ export default function CustomerDiscoveryPage() {
                         {cat?.name} • {tech?.name ?? 'Assigning'} •{' '}
                         {booking.scheduledSlot}
                       </p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        Scheduled date: {formatScheduledDate(booking.scheduledDate)}
+                      </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <span className="font-heading text-sm font-bold text-slate-900 tabular-nums">
@@ -418,4 +421,24 @@ export default function CustomerDiscoveryPage() {
       )}
     </div>
   );
+}
+
+function formatScheduledDate(value?: string): string {
+  if (!value) return 'Date not provided';
+
+  const date = new Date(`${value}T00:00:00Z`);
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+    !Number.isFinite(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value
+  ) {
+    return 'Date unavailable';
+  }
+
+  return new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
 }
