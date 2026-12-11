@@ -13,6 +13,7 @@ import { createSeedData } from './seed';
 import { generateSafetyOtp } from './utils';
 import { hashPassword } from './auth';
 import { CustomerAccount } from './types';
+import { calculateProviderNetEarning } from './providerEarnings';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
@@ -370,7 +371,10 @@ export function updateBooking(
         const tech = db.technicians.find((t) => t.id === booking.technicianId);
         if (tech) {
           tech.completedJobs += 1;
-          tech.weeklyEarnings += booking.pricing.standardServiceCharge + Math.round(parts * 0.1);
+          tech.weeklyEarnings += calculateProviderNetEarning(
+            booking.pricing.standardServiceCharge,
+            parts
+          );
         }
       }
       break;
