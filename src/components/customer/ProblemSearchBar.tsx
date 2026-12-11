@@ -20,23 +20,34 @@ interface ProblemSearchBarProps {
 }
 
 export function ProblemSearchBar({ value, onChange }: ProblemSearchBarProps) {
+  const query = value.trim().toLowerCase();
+  const suggestions = query
+    ? QUICK_PROBLEMS.filter((problem) => {
+        const normalizedProblem = problem.toLowerCase();
+        return normalizedProblem.includes(query) && normalizedProblem !== query;
+      }).slice(0, 3)
+    : [];
+  const visibleProblems = suggestions.length > 0 ? suggestions : QUICK_PROBLEMS;
+
   const [searchHistory, setSearchHistory] = useState<string[]>([]);
 
   useEffect(() => {
     try {
       const savedHistory = window.localStorage.getItem(SEARCH_HISTORY_STORAGE_KEY);
-      if (savedHistory) {
-        const parsed: unknown = JSON.parse(savedHistory);
-        if (Array.isArray(parsed)) {
-          setSearchHistory(
-            parsed
-              .filter(
-                (item): item is string =>
-                  typeof item === 'string' && item.trim().length > 0
-              )
-              .slice(0, MAX_SEARCH_HISTORY_ITEMS)
-          );
-        }
+      if (!savedHistory) return;
+
+      const parsed: unknown = JSON.parse(savedHistory);
+      if (Array.isArray(parsed)) {
+        const validHistory = parsed
+          .filter(
+            (item): item is string =>
+              typeof item === 'string' && item.trim().length > 0
+          )
+          .map((item) => item.trim());
+        setSearchHistory(
+          [...new Map(validHistory.map((item) => [item.toLowerCase(), item])).values()]
+            .slice(0, MAX_SEARCH_HISTORY_ITEMS)
+        );
       }
     } catch (error) {
       console.error('Failed to load search history:', error);
@@ -54,6 +65,7 @@ export function ProblemSearchBar({ value, onChange }: ProblemSearchBarProps) {
       ),
     ].slice(0, MAX_SEARCH_HISTORY_ITEMS);
     setSearchHistory(updatedHistory);
+
     try {
       window.localStorage.setItem(
         SEARCH_HISTORY_STORAGE_KEY,
@@ -114,9 +126,15 @@ export function ProblemSearchBar({ value, onChange }: ProblemSearchBarProps) {
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-slate-500">Common fixes:</span>
-        {QUICK_PROBLEMS.map((sample) => {
+      <div
+        role="group"
+        aria-label={suggestions.length > 0 ? 'Search suggestions' : 'Common fixes'}
+        className="flex flex-wrap items-center gap-2"
+      >
+        <span className="text-xs font-medium text-slate-500">
+          {suggestions.length > 0 ? 'Suggestions:' : 'Common fixes:'}
+        </span>
+        {visibleProblems.map((sample) => {
           const active = value.toLowerCase() === sample.toLowerCase();
           return (
             <button
