@@ -249,6 +249,35 @@ export default function TechnicianDashboardPage() {
     }
   };
 
+  const handleUpdateProgress = async (
+    bookingId: string,
+    progressNote: string
+  ): Promise<boolean> => {
+    setBusyJobId(bookingId);
+    try {
+      await updateBookingAction(bookingId, {
+        action: 'UPDATE_PROGRESS',
+        technicianId: currentTech.id,
+        progressNote,
+      });
+      notify({
+        title: 'Progress updated',
+        description: 'The latest repair progress has been recorded.',
+        variant: 'success',
+      });
+      return true;
+    } catch (err) {
+      notify({
+        title: 'Could not update progress',
+        description: err instanceof Error ? err.message : 'Error',
+        variant: 'error',
+      });
+      return false;
+    } finally {
+      setBusyJobId(null);
+    }
+  };
+
   const handleComplete = async (
     bookingId: string,
     sparePartsCost: number,
@@ -405,6 +434,7 @@ export default function TechnicianDashboardPage() {
                 onStartTravel={handleStartTravel}
                 onMarkArrived={handleMarkArrived}
                 onVerifyOtp={handleVerifyOtp}
+                onUpdateProgress={handleUpdateProgress}
                 onComplete={handleComplete}
                 busy={busyJobId === job.id}
               />

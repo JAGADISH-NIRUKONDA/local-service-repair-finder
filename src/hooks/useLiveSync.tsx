@@ -55,11 +55,13 @@ interface LiveSyncContextValue {
         | 'ON_THE_WAY'
         | 'ARRIVE'
         | 'VERIFY_OTP'
+        | 'UPDATE_PROGRESS'
         | 'COMPLETE'
         | 'UPDATE_PARTS'
         | 'REQUEST_RESCHEDULE'
         | 'RESPOND_RESCHEDULE';
       otp?: string;
+      progressNote?: string;
       sparePartsCost?: number;
       sparePartsNote?: string;
       technicianId?: string;
@@ -227,11 +229,13 @@ export function LiveSyncProvider({ children }: { children: React.ReactNode }) {
           | 'ON_THE_WAY'
           | 'ARRIVE'
           | 'VERIFY_OTP'
+          | 'UPDATE_PROGRESS'
           | 'COMPLETE'
           | 'UPDATE_PARTS'
           | 'REQUEST_RESCHEDULE'
           | 'RESPOND_RESCHEDULE';
         otp?: string;
+        progressNote?: string;
         sparePartsCost?: number;
         sparePartsNote?: string;
         technicianId?: string;

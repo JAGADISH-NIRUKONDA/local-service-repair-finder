@@ -26,6 +26,7 @@ import { assertNoProviderJobConflict } from './providerJobConflicts';
 import { assertCanStartProviderTravel } from './providerTravel';
 import { assertCanMarkProviderArrival } from './providerArrival';
 import { assertCanStartProviderRepair } from './providerRepair';
+import { validateProviderRepairProgress } from './providerRepairProgress';
 import {
   assertCanRequestProviderReschedule,
   createProviderRescheduleRequest,
@@ -311,11 +312,13 @@ export interface UpdateBookingInput {
     | 'ON_THE_WAY'
     | 'ARRIVE'
     | 'VERIFY_OTP'
+    | 'UPDATE_PROGRESS'
     | 'COMPLETE'
     | 'UPDATE_PARTS'
     | 'REQUEST_RESCHEDULE'
     | 'RESPOND_RESCHEDULE';
   otp?: string;
+  progressNote?: string;
   sparePartsCost?: number;
   sparePartsNote?: string;
   technicianId?: string;
@@ -511,6 +514,17 @@ export function updateBooking(
         parts +
         booking.pricing.platformFee;
       booking.updatedAt = nowIso;
+      break;
+    }
+
+    case 'UPDATE_PROGRESS': {
+      const note = validateProviderRepairProgress(
+        booking,
+        input.technicianId,
+        input.progressNote ?? ''
+      );
+      booking.updatedAt = nowIso;
+      booking.timeline.push({ status: 'IN_PROGRESS', timestamp: nowIso, note });
       break;
     }
 
