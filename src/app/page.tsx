@@ -278,6 +278,31 @@ export default function CustomerDiscoveryPage() {
     matchedCategoryFromSearch,
   ]);
 
+  const recommendedCategories = useMemo(() => {
+    const availableTechnicians = allTechnicians.filter(
+      (technician) => technician.kycStatus === 'APPROVED' && technician.isOnline
+    );
+
+    return categories
+      .map((category) => {
+        const providers = availableTechnicians.filter((technician) =>
+          technician.categoryIds.includes(category.id)
+        );
+        const averageRating = providers.length
+          ? providers.reduce((total, provider) => total + provider.rating, 0) /
+            providers.length
+          : 0;
+        return { category, providers, averageRating };
+      })
+      .filter(({ providers }) => providers.length > 0)
+      .sort(
+        (a, b) =>
+          b.averageRating - a.averageRating ||
+          b.providers.length - a.providers.length
+      )
+      .slice(0, 3);
+  }, [allTechnicians, categories]);
+
   const matchedCategoryObj = categories.find(
     (category) => category.id === effectiveCategoryId
   );
@@ -414,6 +439,53 @@ export default function CustomerDiscoveryPage() {
           <ProblemSearchBar value={searchQuery} onChange={setSearchQuery} />
         </div>
       </section>
+
+      {recommendedCategories.length > 0 && (
+        <section aria-labelledby="recommended-services-title" className="space-y-3">
+          <div>
+            <h2
+              id="recommended-services-title"
+              className="font-heading text-lg font-bold text-slate-900"
+            >
+              Recommended Services
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Top-rated categories with verified technicians available now.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {recommendedCategories.map(({ category, providers }) => {
+              const isSelected = selectedCategoryId === category.id;
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() =>
+                    setSelectedCategoryId(isSelected ? 'all' : category.id)
+                  }
+                  className={`rounded-2xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 ${
+                    isSelected
+                      ? 'border-[#2563EB] bg-blue-50'
+                      : 'border-[#E2E8F0] bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <span className="block font-heading text-sm font-bold text-slate-900">
+                    {category.name}
+                  </span>
+                  <span className="mt-1 block text-xs text-slate-500">
+                    {providers.length} verified{' '}
+                    {providers.length === 1 ? 'technician' : 'technicians'} online
+                  </span>
+                  <span className="mt-2 block text-xs font-semibold text-[#2563EB]">
+                    Inspection from ₹{category.baseInspectionFee}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {categories.some((category) => category.feeWaivedOnRepair) && (
         <section aria-label="Current promotion">
