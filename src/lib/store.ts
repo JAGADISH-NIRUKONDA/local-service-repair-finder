@@ -23,6 +23,7 @@ import { isDailyJobCapacityReached, validateDailyJobCapacity } from './providerJ
 import { assertCanRespondToIncomingRequest } from './providerIncomingRequests';
 import { validateProviderBookingAcceptance } from './providerBookingAcceptance';
 import { assertNoProviderJobConflict } from './providerJobConflicts';
+import { assertCanStartProviderTravel } from './providerTravel';
 import {
   assertCanRequestProviderReschedule,
   createProviderRescheduleRequest,
@@ -456,9 +457,10 @@ export function updateBooking(
     }
 
     case 'ON_THE_WAY': {
+      assertCanStartProviderTravel(booking, input.technicianId);
       appendTimeline(
         'ON_THE_WAY',
-        `Technician is ${booking.distanceKm} km away and heading to your address`
+        'Technician started travelling to the customer.'
       );
       break;
     }

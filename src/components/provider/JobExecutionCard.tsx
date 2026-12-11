@@ -167,7 +167,7 @@ export function JobExecutionCard({
         <div className="mt-4 flex flex-col items-start justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/50 p-4 sm:flex-row sm:items-center">
           <div>
             <p className="text-sm font-bold text-slate-900">
-              Ready to dispatch?
+              Ready to travel?
             </p>
             <p className="text-xs text-slate-600">
               Starts live radar tracking on the customer&apos;s booking screen.
@@ -181,7 +181,7 @@ export function JobExecutionCard({
             className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2563EB] px-5 text-sm font-semibold text-white shadow-xs hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
           >
             <Navigation className="h-4 w-4" />
-            <span>{busy ? 'Updating...' : 'Start Travel (On the Way)'}</span>
+            <span>{busy ? 'Starting...' : 'Start Travelling'}</span>
           </motion.button>
         </div>
       )}
