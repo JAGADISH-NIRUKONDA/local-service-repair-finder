@@ -1,13 +1,13 @@
 import type { Booking, BookingRescheduleRequest, BookingStatus, Technician } from './types';
 import { isTechnicianAvailable } from './providerAvailability';
 import { isDailyJobCapacityReached } from './providerJobCapacity';
-import { isBookingWithinWorkingHours, timeToMinutes } from './providerWorkingHours';
+import { isBookingWithinWorkingHours } from './providerWorkingHours';
 import { matchesServiceAreaAddress } from './providerServiceAreas';
+import { assertNoProviderJobConflict } from './providerJobConflicts';
 
 // The persisted model calls confirmed customer bookings BOOKED and provider
 // acceptances ASSIGNED; keep the workflow aligned with those existing values.
 const RESCHEDULABLE_STATUSES = new Set<BookingStatus>(['BOOKED', 'ASSIGNED']);
-const CONFLICT_STATUSES = new Set<BookingStatus>(['ASSIGNED', 'ON_THE_WAY', 'IN_PROGRESS']);
 
 export interface ProviderRescheduleSlot {
   scheduledDate: string;
@@ -70,27 +70,12 @@ export function validateProviderRescheduleSlot(
     throw new Error('The booking address is outside the provider service area.');
   }
 
-  const requestedStart = timeToMinutes(scheduledStartTime);
-  const requestedEnd = timeToMinutes(scheduledEndTime);
-  const overlapsExistingBooking = bookings.some((candidate) => {
-    if (
-      candidate.id === booking.id ||
-      candidate.technicianId !== provider.id ||
-      candidate.scheduledDate !== scheduledDate ||
-      !CONFLICT_STATUSES.has(candidate.status) ||
-      !candidate.scheduledStartTime ||
-      !candidate.scheduledEndTime
-    ) return false;
-
-    const existingStart = timeToMinutes(candidate.scheduledStartTime);
-    const existingEnd = timeToMinutes(candidate.scheduledEndTime);
-    return existingStart !== null && existingEnd !== null &&
-      requestedStart !== null && requestedEnd !== null &&
-      requestedStart < existingEnd && requestedEnd > existingStart;
-  });
-  if (overlapsExistingBooking) {
-    throw new Error('The selected time conflicts with another active booking.');
-  }
+  assertNoProviderJobConflict(
+    provider.id,
+    { scheduledDate, scheduledStartTime, scheduledEndTime },
+    bookings,
+    booking.id
+  );
 
   if (provider.dailyJobCapacity !== undefined) {
     const otherBookings = bookings.filter((candidate) => candidate.id !== booking.id);

@@ -22,6 +22,7 @@ import { matchesServiceAreaAddress } from './providerServiceAreas';
 import { isDailyJobCapacityReached, validateDailyJobCapacity } from './providerJobCapacity';
 import { assertCanRespondToIncomingRequest } from './providerIncomingRequests';
 import { validateProviderBookingAcceptance } from './providerBookingAcceptance';
+import { assertNoProviderJobConflict } from './providerJobConflicts';
 import {
   assertCanRequestProviderReschedule,
   createProviderRescheduleRequest,
@@ -227,6 +228,15 @@ export function createBooking(input: CreateBookingInput): Booking {
   if (!matchesServiceAreaAddress(technician, input.address)) {
     throw new Error('This address is outside the provider’s configured service areas. Please choose another provider.');
   }
+  assertNoProviderJobConflict(
+    technician.id,
+    {
+      scheduledDate: input.scheduledDate,
+      scheduledStartTime: input.scheduledStartTime,
+      scheduledEndTime: input.scheduledEndTime,
+    },
+    db.bookings
+  );
   if (technician.dailyJobCapacity !== undefined) {
     // This synchronous capacity check and insertion run in one event-loop turn.
     if (isDailyJobCapacityReached(

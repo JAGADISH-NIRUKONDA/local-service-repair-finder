@@ -3,7 +3,8 @@ import { isTechnicianAvailable } from './providerAvailability';
 import { isDailyJobCapacityReached } from './providerJobCapacity';
 import { assertCanRespondToIncomingRequest } from './providerIncomingRequests';
 import { matchesServiceAreaAddress } from './providerServiceAreas';
-import { isBookingWithinWorkingHours, timeToMinutes } from './providerWorkingHours';
+import { isBookingWithinWorkingHours } from './providerWorkingHours';
+import { assertNoProviderJobConflict } from './providerJobConflicts';
 
 /**
  * Revalidates the rules used when a booking is created immediately before a
@@ -53,29 +54,12 @@ export function validateProviderBookingAcceptance(
     throw new Error('This booking address is outside your configured service area.');
   }
 
-  const requestedStart = timeToMinutes(scheduledStartTime);
-  const requestedEnd = timeToMinutes(scheduledEndTime);
-  const hasScheduleConflict = bookings.some((candidate) => {
-    if (
-      candidate.id === booking.id ||
-      candidate.technicianId !== provider.id ||
-      candidate.scheduledDate !== scheduledDate ||
-      !['ASSIGNED', 'ON_THE_WAY', 'IN_PROGRESS'].includes(candidate.status) ||
-      !candidate.scheduledStartTime ||
-      !candidate.scheduledEndTime
-    ) {
-      return false;
-    }
-
-    const existingStart = timeToMinutes(candidate.scheduledStartTime);
-    const existingEnd = timeToMinutes(candidate.scheduledEndTime);
-    return existingStart !== null && existingEnd !== null &&
-      requestedStart !== null && requestedEnd !== null &&
-      requestedStart < existingEnd && requestedEnd > existingStart;
-  });
-  if (hasScheduleConflict) {
-    throw new Error('You already have another active booking during this time.');
-  }
+  assertNoProviderJobConflict(
+    provider.id,
+    { scheduledDate, scheduledStartTime, scheduledEndTime },
+    bookings,
+    booking.id
+  );
 
   if (provider.dailyJobCapacity !== undefined) {
     // BOOKED requests already reserve a slot. Exclude this booking while
