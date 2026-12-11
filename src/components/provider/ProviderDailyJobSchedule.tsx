@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import {
   CalendarDays,
   CalendarClock,
@@ -10,9 +9,12 @@ import {
   MapPin,
   UserRound,
 } from 'lucide-react';
+import { AnimatedNumber } from '@/components/shared/AnimatedNumber';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
 import { Booking, ServiceCategory } from '@/lib/types';
+import { getProviderAppointmentDetails } from '@/lib/providerAppointmentDetails';
 import {
   getProviderDailySchedule,
   getProviderMonthlySchedule,
@@ -38,12 +40,22 @@ export function ProviderDailyJobSchedule({
 }: ProviderDailyJobScheduleProps) {
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()));
   const [view, setView] = useState<ProviderScheduleView>('day');
+  const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
   const appointments = getProviderDailySchedule(bookings, providerId, selectedDate);
   const week = getProviderWeeklySchedule(bookings, providerId, selectedDate);
   const month = getProviderMonthlySchedule(bookings, providerId, selectedDate);
   const weekJobCount = week.reduce((total, day) => total + day.bookings.length, 0);
   const monthJobCount = month.reduce((total, day) => total + day.bookings.length, 0);
   const date = parseDateKey(selectedDate);
+  const selectedBooking = selectedBookingId
+    ? bookings.find((booking) => booking.id === selectedBookingId)
+    : undefined;
+  const selectedDetails = selectedBooking
+    ? getProviderAppointmentDetails(
+        selectedBooking,
+        categories.find((category) => category.id === selectedBooking.categoryId)?.name
+      )
+    : undefined;
 
   const moveDate = (direction: -1 | 1) => {
     setSelectedDate(shiftProviderScheduleDate(selectedDate, view, direction));
@@ -141,21 +153,32 @@ export function ProviderDailyJobSchedule({
               {appointments.map((job) => {
                 const category = categories.find((item) => item.id === job.categoryId);
                 return (
-                  <Link key={job.id} href={`/bookings/${job.id}`} className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40">
-                    <Card className="flex items-center justify-between gap-3 p-4 transition-colors hover:border-blue-200">
-                      <span className="min-w-0">
-                        <span className="block text-xs font-bold text-slate-800">
-                          {formatAppointmentTime(job.scheduledStartTime, job.scheduledEndTime, job.scheduledSlot)}
-                        </span>
-                        <span className="mt-1 block truncate text-sm font-semibold text-slate-800">
-                          {category?.name ?? 'Service'}{job.problemSummary ? ` · ${job.problemSummary}` : ''}
-                        </span>
+                  <Card
+                    key={job.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Open appointment ${job.id}`}
+                    onClick={() => setSelectedBookingId(job.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        setSelectedBookingId(job.id);
+                      }
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between gap-3 p-4 text-left transition-colors hover:border-blue-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-xs font-bold text-slate-800">
+                        {formatAppointmentTime(job.scheduledStartTime, job.scheduledEndTime, job.scheduledSlot)}
                       </span>
-                      <Badge variant={statusVariant(job.status)} className="shrink-0">
-                        {job.status.replaceAll('_', ' ')}
-                      </Badge>
-                    </Card>
-                  </Link>
+                      <span className="mt-1 block truncate text-sm font-semibold text-slate-800">
+                        {category?.name ?? 'Service'}{job.problemSummary ? ` · ${job.problemSummary}` : ''}
+                      </span>
+                    </span>
+                    <Badge variant={statusVariant(job.status)} className="shrink-0">
+                      {job.status.replaceAll('_', ' ')}
+                    </Badge>
+                  </Card>
                 );
               })}
             </div>
@@ -188,9 +211,10 @@ export function ProviderDailyJobSchedule({
                     const category = categories.find((item) => item.id === job.categoryId);
                     return (
                       <li key={job.id}>
-                        <Link
-                          href={`/bookings/${job.id}`}
-                          className="flex items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-blue-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2563EB]/40"
+                        <button
+                          type="button"
+                          onClick={() => setSelectedBookingId(job.id)}
+                          className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-blue-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2563EB]/40"
                         >
                           <span className="min-w-0">
                             <span className="block truncate text-xs font-bold text-slate-800">
@@ -206,7 +230,7 @@ export function ProviderDailyJobSchedule({
                           <Badge variant={statusVariant(job.status)} className="shrink-0">
                             {job.status.replaceAll('_', ' ')}
                           </Badge>
-                        </Link>
+                        </button>
                       </li>
                     );
                   })}
@@ -220,7 +244,20 @@ export function ProviderDailyJobSchedule({
           {appointments.map((job) => {
             const category = categories.find((item) => item.id === job.categoryId);
             return (
-              <Card key={job.id} className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-start">
+              <Card
+                key={job.id}
+                role="button"
+                tabIndex={0}
+                aria-label={`Open appointment ${job.id}`}
+                onClick={() => setSelectedBookingId(job.id)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    setSelectedBookingId(job.id);
+                  }
+                }}
+                className="flex cursor-pointer flex-col justify-between gap-4 p-4 transition-colors hover:border-blue-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 sm:flex-row sm:items-start"
+              >
                 <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-heading text-xs font-bold text-[#2563EB] tabular-nums">{job.id}</span>
@@ -247,6 +284,86 @@ export function ProviderDailyJobSchedule({
           })}
         </div>
       )}
+
+      <Dialog
+        open={selectedBookingId !== null}
+        onClose={() => setSelectedBookingId(null)}
+        title="Appointment Details"
+        subtitle={selectedBookingId ? `Booking ${selectedBookingId}` : undefined}
+      >
+        {loading ? (
+          <div className="h-40 animate-pulse rounded-xl bg-slate-100" aria-label="Loading appointment details" />
+        ) : !selectedDetails ? (
+          <div className="space-y-4">
+            <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+              {error || 'This appointment is no longer available in the schedule.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setSelectedBookingId(null)}
+              className="inline-flex h-10 items-center gap-1 rounded-xl border border-[#E2E8F0] px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              Back to schedule
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {error && (
+              <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                Schedule refresh failed. Details may be out of date.
+              </p>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-heading text-sm font-bold text-[#2563EB] tabular-nums">
+                {selectedDetails.bookingId}
+              </span>
+              <Badge variant={statusVariant(selectedDetails.status)}>
+                {selectedDetails.status.replaceAll('_', ' ')}
+              </Badge>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <AppointmentDetail label="Customer" value={selectedDetails.customerName || 'Customer name unavailable'} />
+              <AppointmentDetail
+                label="Service"
+                value={selectedDetails.serviceName}
+                detail={selectedDetails.problemSummary}
+              />
+              <AppointmentDetail
+                label="Appointment"
+                value={formatAppointmentDate(selectedDetails.scheduledDate)}
+                detail={formatAppointmentTime(
+                  selectedDetails.scheduledStartTime,
+                  selectedDetails.scheduledEndTime,
+                  selectedDetails.scheduledLabel
+                )}
+              />
+              <AppointmentDetail
+                label="Service address"
+                value={selectedDetails.address || 'Address unavailable'}
+                detail={selectedDetails.landmark ? `Landmark: ${selectedDetails.landmark}` : undefined}
+              />
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-slate-50 px-4 py-3">
+              <span className="text-sm font-semibold text-slate-600">Booking amount</span>
+              <span className="font-heading text-lg font-extrabold text-slate-900">
+                <AnimatedNumber value={selectedDetails.price} prefix="INR " />
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSelectedBookingId(null)}
+              className="inline-flex h-10 items-center gap-1 rounded-xl border border-[#E2E8F0] px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              Back to schedule
+            </button>
+          </div>
+        )}
+      </Dialog>
     </section>
   );
 }
@@ -270,6 +387,36 @@ function formatSelectedDate(date: Date): string {
     month: 'long',
     day: 'numeric',
   }).format(date);
+}
+
+function formatAppointmentDate(value?: string): string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'Date unavailable';
+  const date = parseDateKey(value);
+  if (toDateKey(date) !== value) return 'Date unavailable';
+  return new Intl.DateTimeFormat('en-IN', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  }).format(date);
+}
+
+function AppointmentDetail({
+  label,
+  value,
+  detail,
+}: {
+  label: string;
+  value: string;
+  detail?: string;
+}) {
+  return (
+    <div className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+      <p className="mt-1 break-words text-sm font-semibold text-slate-800">{value}</p>
+      {detail && <p className="mt-1 break-words text-xs text-slate-500">{detail}</p>}
+    </div>
+  );
 }
 
 function formatWeekRange(start?: string, end?: string): string {
