@@ -28,6 +28,7 @@ interface JobExecutionCardProps {
   onStartTravel: (bookingId: string) => Promise<void>;
   onMarkArrived: (bookingId: string) => Promise<void>;
   onVerifyOtp: (bookingId: string, otp: string) => Promise<void>;
+  onUpdateProgress: (bookingId: string, progressNote: string) => Promise<boolean>;
   onComplete: (
     bookingId: string,
     sparePartsCost: number,
@@ -42,10 +43,12 @@ export function JobExecutionCard({
   onStartTravel,
   onMarkArrived,
   onVerifyOtp,
+  onUpdateProgress,
   onComplete,
   busy,
 }: JobExecutionCardProps) {
   const [otpInput, setOtpInput] = useState('');
+  const [progressNote, setProgressNote] = useState('');
   const [addressCopyFeedback, setAddressCopyFeedback] = useState('');
   const addressFeedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [partsCost, setPartsCost] = useState(
@@ -58,6 +61,9 @@ export function JobExecutionCard({
     job.pricing.standardServiceCharge + parsedParts + job.pricing.platformFee;
   const serviceAddress = typeof job.address === 'string' ? job.address.trim() : '';
   const mapsUrl = getGoogleMapsSearchUrl(serviceAddress);
+  const latestProgress = [...job.timeline]
+    .reverse()
+    .find((event) => event.status === 'IN_PROGRESS');
 
   useEffect(
     () => () => {
@@ -292,6 +298,45 @@ export function JobExecutionCard({
               Started {formatArrivalTime(job.repairStartedAt)}
             </p>
           )}
+
+          <div className="rounded-xl border border-emerald-200 bg-white/70 p-3">
+            <p className="text-xs font-semibold text-slate-700">Latest repair progress</p>
+            <p className="mt-1 text-sm text-slate-800">
+              {latestProgress?.note || 'No progress update recorded yet.'}
+            </p>
+            {latestProgress?.timestamp && (
+              <p className="mt-1 text-[11px] text-slate-500">
+                Updated {formatArrivalTime(latestProgress.timestamp)}
+              </p>
+            )}
+          </div>
+
+          <form
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (await onUpdateProgress(job.id, progressNote)) setProgressNote('');
+            }}
+            className="flex flex-col gap-2 sm:flex-row"
+          >
+            <Input
+              value={progressNote}
+              onChange={(event) => setProgressNote(event.target.value.slice(0, 250))}
+              placeholder="Describe the repair progress"
+              aria-label="Repair progress update"
+              maxLength={250}
+              required
+              disabled={busy}
+              className="flex-1"
+            />
+            <motion.button
+              type="submit"
+              whileTap={{ scale: 0.97 }}
+              disabled={busy || !progressNote.trim()}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 text-sm font-semibold text-white hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span>{busy ? 'Saving...' : 'Update Progress'}</span>
+            </motion.button>
+          </form>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
