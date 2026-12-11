@@ -14,7 +14,10 @@ require.extensions['.ts'] = (module, filename) => {
   module._compile(output, filename);
 };
 
-const { getProviderDailySchedule } = require('../src/lib/providerDailyJobSchedule.ts');
+const {
+  getProviderDailySchedule,
+  getProviderWeeklySchedule,
+} = require('../src/lib/providerDailyJobSchedule.ts');
 
 const booking = (id, overrides = {}) => ({
   id,
@@ -59,4 +62,29 @@ test('returns an empty schedule when no provider jobs match the selected date', 
     getProviderDailySchedule([booking('tomorrow')], 'provider-1', '2026-12-15'),
     []
   );
+});
+
+test('groups provider bookings into Monday through Sunday and sorts each day', () => {
+  const rows = [
+    booking('wednesday', { scheduledDate: '2026-12-16', scheduledStartTime: '13:00' }),
+    booking('monday-late', { scheduledDate: '2026-12-14', scheduledStartTime: '16:00' }),
+    booking('monday-early', { scheduledDate: '2026-12-14', scheduledStartTime: '09:00' }),
+    booking('other-provider', { scheduledDate: '2026-12-14', technicianId: 'provider-2' }),
+  ];
+  const week = getProviderWeeklySchedule(rows, 'provider-1', '2026-12-16');
+
+  assert.deepEqual(week.map(({ date }) => date), [
+    '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17',
+    '2026-12-18', '2026-12-19', '2026-12-20',
+  ]);
+  assert.deepEqual(week[0].bookings.map(({ id }) => id), ['monday-early', 'monday-late']);
+  assert.deepEqual(week[2].bookings.map(({ id }) => id), ['wednesday']);
+});
+
+test('returns the same week when selected using its Sunday date and rejects invalid dates', () => {
+  const sundaySelection = getProviderWeeklySchedule([], 'provider-1', '2026-12-20');
+
+  assert.equal(sundaySelection[0].date, '2026-12-14');
+  assert.equal(sundaySelection[6].date, '2026-12-20');
+  assert.deepEqual(getProviderWeeklySchedule([], 'provider-1', '2026-02-30'), []);
 });
