@@ -239,8 +239,18 @@ export default function RegisterPage() {
                     minLength={8}
                     maxLength={128}
                     required
-                    className="pr-11"
+                    className="pr-20"
                   />
+                  {confirmPassword && (
+                    <button
+                      type="button"
+                      aria-label="Clear confirm password"
+                      onClick={() => setConfirmPassword('')}
+                      className="absolute inset-y-0 right-10 flex w-10 items-center justify-center text-slate-500 transition-colors hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2563EB]/40"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
