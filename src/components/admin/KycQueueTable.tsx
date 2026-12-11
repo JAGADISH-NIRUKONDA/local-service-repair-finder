@@ -2,7 +2,14 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, FileBadge2, ShieldAlert, ShieldCheck, X } from 'lucide-react';
+import {
+  Check,
+  FileBadge2,
+  LoaderCircle,
+  ShieldAlert,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import { KycStatus, ServiceCategory, Technician } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -26,7 +33,10 @@ export function KycQueueTable({
   categories,
   onUpdateKyc,
 }: KycQueueTableProps) {
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<{
+    technicianId: string;
+    status: KycStatus;
+  } | null>(null);
 
   const sorted = [...technicians].sort((a, b) => {
     if (a.kycStatus === 'PENDING' && b.kycStatus !== 'PENDING') return -1;
@@ -35,11 +45,11 @@ export function KycQueueTable({
   });
 
   const handleAction = async (techId: string, status: KycStatus) => {
-    setBusyId(techId);
+    setBusyAction({ technicianId: techId, status });
     try {
       await onUpdateKyc(techId, status);
     } finally {
-      setBusyId(null);
+      setBusyAction(null);
     }
   };
 
@@ -80,7 +90,11 @@ export function KycQueueTable({
               .map((id) => categories.find((c) => c.id === id)?.name ?? id)
               .join(', ');
             const isPending = tech.kycStatus === 'PENDING';
-            const busy = busyId === tech.id;
+            const busyStatus =
+              busyAction?.technicianId === tech.id ? busyAction.status : null;
+            const busy = busyStatus !== null;
+            const approving = busyStatus === 'APPROVED';
+            const rejecting = busyStatus === 'REJECTED';
 
             return (
               <TableRow key={tech.id}>
@@ -141,8 +155,12 @@ export function KycQueueTable({
                         onClick={() => handleAction(tech.id, 'APPROVED')}
                         className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#10B981] px-3 text-xs font-semibold text-white hover:bg-[#059669] disabled:opacity-50 cursor-pointer"
                       >
-                        <Check className="h-3.5 w-3.5" />
-                        Approve
+                        {approving ? (
+                          <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>{approving ? 'Submitting...' : 'Approve'}</span>
                       </motion.button>
                       <motion.button
                         type="button"
@@ -151,8 +169,12 @@ export function KycQueueTable({
                         onClick={() => handleAction(tech.id, 'REJECTED')}
                         className="inline-flex h-8 items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50 cursor-pointer"
                       >
-                        <X className="h-3.5 w-3.5" />
-                        Reject
+                        {rejecting ? (
+                          <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>{rejecting ? 'Submitting...' : 'Reject'}</span>
                       </motion.button>
                     </div>
                   ) : (
@@ -165,9 +187,18 @@ export function KycQueueTable({
                           tech.kycStatus === 'APPROVED' ? 'REJECTED' : 'APPROVED'
                         )
                       }
-                      className="text-xs font-semibold text-slate-500 hover:text-[#2563EB] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#2563EB] hover:underline disabled:opacity-50 cursor-pointer"
                     >
-                      {tech.kycStatus === 'APPROVED' ? 'Revoke' : 'Re-approve'}
+                      {busy ? (
+                        <>
+                          <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                          Submitting...
+                        </>
+                      ) : tech.kycStatus === 'APPROVED' ? (
+                        'Revoke'
+                      ) : (
+                        'Re-approve'
+                      )}
                     </button>
                   )}
                 </TableCell>
