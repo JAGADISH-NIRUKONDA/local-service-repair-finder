@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import {
   CalendarClock,
   Check,
+  ExternalLink,
   MapPin,
   Radio,
   X,
@@ -124,8 +125,20 @@ export function IncomingJobRadar({
                       <span>{job.customerName}</span>
                     </p>
                     <p className="flex flex-wrap items-start gap-x-1.5 gap-y-1">
-                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2563EB]" aria-hidden="true" />
                       <span className="break-words text-slate-700">{job.address}</span>
+                      {job.address.trim() && (
+                        <a
+                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.address)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="Open in Google Maps"
+                          className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 font-semibold text-[#2563EB] transition-colors hover:bg-blue-50 hover:text-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+                        >
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          <span>Open in Google Maps</span>
+                        </a>
+                      )}
                     </p>
                     <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                       <CalendarClock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
