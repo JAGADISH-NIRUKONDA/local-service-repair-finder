@@ -11,12 +11,12 @@ import {
   KeyRound,
   MapPin,
   Navigation,
-  Phone,
   ShieldCheck,
   Wrench,
 } from 'lucide-react';
 import { Booking, ServiceCategory } from '@/lib/types';
 import { AnimatedNumber } from '@/components/shared/AnimatedNumber';
+import { BookingProgress } from '@/components/tracker/BookingProgress';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -103,7 +103,7 @@ export function JobExecutionCard({
               {job.status.replaceAll('_', ' ')}
             </Badge>
             <span className="text-xs font-medium text-slate-500">
-              {category?.name} • {job.scheduledSlot}
+              {category?.name ?? 'Service'} · {formatAppointmentLabel(job)}
             </span>
           </div>
           <h3 className="mt-1.5 font-heading text-lg font-bold text-slate-900">
@@ -112,7 +112,7 @@ export function JobExecutionCard({
           <div className="mt-1">
             <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
               <MapPin className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
-              <span>{job.customerName} • {job.address}</span>
+              <span>{job.customerName || 'Customer name unavailable'} · {job.address || 'Address unavailable'}</span>
               {job.address.trim() && (
                 <>
                   <button
@@ -149,20 +149,14 @@ export function JobExecutionCard({
             href={`/bookings/${job.id}`}
             className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
           >
-            <span>Customer Tracker</span>
+            <span>View full appointment details</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
-          {job.customerPhone.trim() && (
-            <a
-              href={`tel:${job.customerPhone}`}
-              aria-label={`Call customer ${job.customerName}`}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
-            >
-              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Call</span>
-            </a>
-          )}
         </div>
+      </div>
+
+      <div className="border-b border-[#E2E8F0] py-4">
+        <BookingProgress status={job.status} />
       </div>
 
       {/* Step A: Assigned -> On the Way */}
@@ -310,4 +304,46 @@ export function JobExecutionCard({
       )}
     </Card>
   );
+}
+
+function formatAppointmentLabel(job: Booking): string {
+  const dateIsValid = typeof job.scheduledDate === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(job.scheduledDate);
+  if (!dateIsValid || !job.scheduledDate) {
+    return job.scheduledSlot || 'Appointment time unavailable';
+  }
+
+  const [year, month, day] = job.scheduledDate.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return job.scheduledSlot || 'Appointment time unavailable';
+  }
+  const dateLabel = new Intl.DateTimeFormat('en-IN', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(date);
+
+  const validTime = (value?: string) =>
+    typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+  if (!validTime(job.scheduledStartTime)) {
+    return job.scheduledSlot || dateLabel;
+  }
+
+  const formatTime = (value: string) => {
+    const [hour, minute] = value.split(':').map(Number);
+    return new Intl.DateTimeFormat('en-IN', {
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(new Date(2000, 0, 1, hour, minute));
+  };
+  const timeLabel = validTime(job.scheduledEndTime)
+    ? formatTime(job.scheduledStartTime!) + ' – ' + formatTime(job.scheduledEndTime!)
+    : formatTime(job.scheduledStartTime!);
+  return dateLabel + ' · ' + timeLabel;
 }
