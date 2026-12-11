@@ -255,6 +255,20 @@ export default function CustomerDiscoveryPage() {
   const matchedCategoryObj = categories.find(
     (c) => c.id === effectiveCategoryId
   );
+  const hasActiveFilters = Boolean(
+    selectedCategoryId !== 'all' ||
+      searchQuery.trim() ||
+      locationQuery.trim() ||
+      maxInspectionFee !== null ||
+      availableOnly
+  );
+  const clearFilters = () => {
+    setSelectedCategoryId('all');
+    setSearchQuery('');
+    setLocationQuery('');
+    setMaxInspectionFee(null);
+    setAvailableOnly(false);
+  };
 
   if (loading && !snapshot) {
     return (
@@ -566,20 +580,10 @@ export default function CustomerDiscoveryPage() {
             </div>
           )}
 
-          {(selectedCategoryId !== 'all' ||
-            searchQuery.trim() ||
-            locationQuery.trim() ||
-            maxInspectionFee !== null ||
-            availableOnly) && (
+          {hasActiveFilters && (
             <button
               type="button"
-              onClick={() => {
-                setSelectedCategoryId('all');
-                setSearchQuery('');
-                setLocationQuery('');
-                setMaxInspectionFee(null);
-                setAvailableOnly(false);
-              }}
+              onClick={clearFilters}
               className="text-xs font-semibold text-[#2563EB] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
             >
               Clear filters
@@ -587,14 +591,42 @@ export default function CustomerDiscoveryPage() {
           )}
         </div>
 
-        <ProviderList
-          technicians={verifiedTechnicians}
-          categories={categories}
-          selectedCategoryId={effectiveCategoryId}
-          onBook={(technician, category) =>
-            setBookingTarget({ technician, category })
-          }
-        />
+        {verifiedTechnicians.length === 0 ? (
+          <Card
+            role="status"
+            aria-live="polite"
+            className="p-8 text-center"
+          >
+            <p className="font-heading text-base font-bold text-slate-900">
+              {searchQuery.trim()
+                ? `No providers found for "${searchQuery.trim()}"`
+                : 'No providers match these filters'}
+            </p>
+            <p className="mt-1 text-sm text-slate-500">
+              Try a different repair description or adjust your filters.
+            </p>
+            {hasActiveFilters && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={clearFilters}
+                className="mt-4"
+              >
+                Clear filters
+              </Button>
+            )}
+          </Card>
+        ) : (
+          <ProviderList
+            technicians={verifiedTechnicians}
+            categories={categories}
+            selectedCategoryId={effectiveCategoryId}
+            onBook={(technician, category) =>
+              setBookingTarget({ technician, category })
+            }
+          />
+        )}
       </section>
 
       {/* Active & Recent Bookings Strip */}
