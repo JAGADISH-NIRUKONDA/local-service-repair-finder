@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowUpRight, Radio, ShieldCheck, Wrench } from 'lucide-react';
+import { ArrowUpRight, Radio, ShieldCheck, UserPlus, Wrench } from 'lucide-react';
 import { useLiveSync } from '@/hooks/useLiveSync';
 
 export function TopNavbar() {
@@ -63,6 +63,18 @@ export function TopNavbar() {
               <span className="h-2 w-2 animate-pulse rounded-full bg-[#10B981]" />
               <span>Track {activeBooking.id}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
+
+          {!pathname.startsWith('/register') && (
+            <Link
+              href="/register"
+              aria-label="Create a customer account"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 sm:px-3"
+            >
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Create account</span>
+              <span className="sm:hidden">Sign up</span>
             </Link>
           )}
 

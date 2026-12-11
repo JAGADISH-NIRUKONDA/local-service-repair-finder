@@ -1,0 +1,162 @@
+'use client';
+
+import { FormEvent, useState } from 'react';
+import Link from 'next/link';
+import { CheckCircle2, UserPlus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+
+export default function RegisterPage() {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [registered, setRegistered] = useState(false);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError('');
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password }),
+      });
+      const result = (await response.json()) as { error?: string };
+
+      if (!response.ok) {
+        setError(result.error || 'Unable to create your account. Please try again.');
+        return;
+      }
+
+      setRegistered(true);
+    } catch {
+      setError('Could not reach the server. Check your connection and try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-md py-6 sm:py-10">
+      <Card className="p-6 sm:p-8">
+        {registered ? (
+          <div className="text-center" role="status" aria-live="polite">
+            <CheckCircle2 className="mx-auto h-10 w-10 text-[#10B981]" aria-hidden="true" />
+            <h1 className="mt-3 font-heading text-2xl font-extrabold text-slate-900">
+              Account created
+            </h1>
+            <p className="mt-2 text-sm text-slate-600">
+              Your customer account is ready. You can continue exploring services.
+            </p>
+            <Link
+              href="/"
+              className="mt-6 inline-flex h-10 items-center justify-center rounded-xl bg-[#2563EB] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+            >
+              Explore services
+            </Link>
+          </div>
+        ) : (
+          <>
+            <div className="mb-6">
+              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+                <UserPlus className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <h1 className="font-heading text-2xl font-extrabold text-slate-900">
+                Create your account
+              </h1>
+              <p className="mt-1 text-sm text-slate-600">
+                Register to get started with FixTrust.
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label htmlFor="register-name" className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Full name
+                </label>
+                <Input
+                  id="register-name"
+                  autoComplete="name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  minLength={2}
+                  maxLength={80}
+                  required
+                />
+              </div>
+
+              <div>
+                <label htmlFor="register-email" className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Email address
+                </label>
+                <Input
+                  id="register-email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  maxLength={254}
+                  required
+                />
+              </div>
+
+              <div>
+                <label htmlFor="register-password" className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Password
+                </label>
+                <Input
+                  id="register-password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  minLength={8}
+                  maxLength={128}
+                  required
+                />
+                <p className="mt-1 text-xs text-slate-500">Use at least 8 characters.</p>
+              </div>
+
+              <div>
+                <label htmlFor="register-confirm-password" className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Confirm password
+                </label>
+                <Input
+                  id="register-confirm-password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  minLength={8}
+                  maxLength={128}
+                  required
+                />
+              </div>
+
+              {error && (
+                <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <Button type="submit" className="w-full" disabled={submitting}>
+                {submitting ? 'Creating account…' : 'Create account'}
+              </Button>
+            </form>
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}
