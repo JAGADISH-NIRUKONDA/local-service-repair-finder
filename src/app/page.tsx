@@ -212,6 +212,14 @@ export default function CustomerDiscoveryPage() {
                 {snapshot?.metrics.verifiedTechnicians ?? 4} Nearby
               </p>
             </div>
+            <div className="rounded-2xl border border-[#E2E8F0] bg-slate-50 px-4 py-2.5">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                Platform Bookings
+              </p>
+              <p className="font-heading text-base font-bold text-slate-900 tabular-nums">
+                {bookings.length}
+              </p>
+            </div>
           </div>
         </div>
 
