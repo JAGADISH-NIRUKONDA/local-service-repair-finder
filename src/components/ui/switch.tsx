@@ -8,7 +8,7 @@ interface SwitchProps {
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
   id?: string;
-  ariaLabel?: string;
+  ariaLabel: string;
 }
 
 export function Switch({

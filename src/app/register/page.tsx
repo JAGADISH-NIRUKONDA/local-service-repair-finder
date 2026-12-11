@@ -106,6 +106,16 @@ export default function RegisterPage() {
             <p className="mt-2 text-sm text-slate-600">
               Your customer account is ready. You can continue exploring services.
             </p>
+            <dl className="mt-5 space-y-3 rounded-xl border border-[#E2E8F0] bg-slate-50 p-4 text-left">
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Name</dt>
+                <dd className="mt-0.5 text-sm font-semibold text-slate-900">{name}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Email</dt>
+                <dd className="mt-0.5 break-all text-sm font-semibold text-slate-900">{email}</dd>
+              </div>
+            </dl>
             <Link
               href="/"
               className="mt-6 inline-flex h-10 items-center justify-center rounded-xl bg-[#2563EB] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"

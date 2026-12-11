@@ -1,11 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
   ArrowUpRight,
   CheckCircle2,
+  Copy,
+  ExternalLink,
   KeyRound,
   MapPin,
   Navigation,
@@ -41,6 +43,8 @@ export function JobExecutionCard({
   busy,
 }: JobExecutionCardProps) {
   const [otpInput, setOtpInput] = useState('');
+  const [addressCopyFeedback, setAddressCopyFeedback] = useState('');
+  const addressFeedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [partsCost, setPartsCost] = useState(
     job.pricing.sparePartsCost ? String(job.pricing.sparePartsCost) : ''
   );
@@ -49,6 +53,35 @@ export function JobExecutionCard({
   const parsedParts = Math.max(0, Math.round(Number(partsCost) || 0));
   const projectedTotal =
     job.pricing.standardServiceCharge + parsedParts + job.pricing.platformFee;
+
+  useEffect(
+    () => () => {
+      if (addressFeedbackTimer.current) {
+        clearTimeout(addressFeedbackTimer.current);
+      }
+    },
+    []
+  );
+
+  const showAddressCopyFeedback = (message: string) => {
+    if (addressFeedbackTimer.current) {
+      clearTimeout(addressFeedbackTimer.current);
+    }
+    setAddressCopyFeedback(message);
+    addressFeedbackTimer.current = setTimeout(() => {
+      setAddressCopyFeedback('');
+      addressFeedbackTimer.current = null;
+    }, 3000);
+  };
+
+  const copyServiceAddress = async () => {
+    try {
+      await navigator.clipboard.writeText(job.address);
+      showAddressCopyFeedback('Service address copied.');
+    } catch {
+      showAddressCopyFeedback('Could not copy the address. Please copy it manually.');
+    }
+  };
 
   return (
     <Card className="p-5">
@@ -76,12 +109,39 @@ export function JobExecutionCard({
           <h3 className="mt-1.5 font-heading text-lg font-bold text-slate-900">
             {job.problemSummary}
           </h3>
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-600">
-            <MapPin className="h-3.5 w-3.5 text-[#2563EB]" />
-            <span>
-              {job.customerName} • {job.address}
-            </span>
-          </p>
+          <div className="mt-1">
+            <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+              <MapPin className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
+              <span>{job.customerName} • {job.address}</span>
+              {job.address.trim() && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Copy service address"
+                    onClick={() => void copyServiceAddress()}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+                  >
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.address)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Open in Google Maps"
+                    className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Open in Google Maps</span>
+                  </a>
+                </>
+              )}
+            </p>
+            {addressCopyFeedback && (
+              <p role="status" aria-live="polite" className="mt-1 text-xs text-slate-600">
+                {addressCopyFeedback}
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">

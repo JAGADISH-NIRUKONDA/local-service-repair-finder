@@ -48,9 +48,6 @@ export default function CustomerDiscoveryPage() {
   const categories = snapshot?.categories ?? EMPTY_CATEGORIES;
   const allTechnicians = snapshot?.technicians ?? EMPTY_TECHNICIANS;
   const bookings = snapshot?.bookings ?? [];
-  const customerName = bookings
-    .find((booking) => booking.customerName.trim())
-    ?.customerName.trim();
 
   useEffect(() => {
     const updateVisibility = () => {
@@ -161,7 +158,7 @@ export default function CustomerDiscoveryPage() {
             <div className="flex items-center gap-2 text-sm font-semibold text-[#2563EB] sm:text-base">
               <Smile className="h-4 w-4 shrink-0 text-[#10B981] sm:h-5 sm:w-5" aria-hidden="true" />
               <p>
-                {timeGreeting ?? 'Welcome'}{customerName ? `, ${customerName}` : ''}
+                {timeGreeting ?? 'Welcome'}
               </p>
             </div>
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-[#059669]">

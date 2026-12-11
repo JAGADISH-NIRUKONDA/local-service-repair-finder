@@ -1,9 +1,11 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   CalendarClock,
   Check,
+  Copy,
   ExternalLink,
   MapPin,
   Radio,
@@ -48,6 +50,42 @@ export function IncomingJobRadar({
   onDecline,
   busyId,
 }: IncomingJobRadarProps) {
+  const [copyFeedback, setCopyFeedback] = useState<Record<string, string>>({});
+  const feedbackTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  useEffect(
+    () => () => {
+      feedbackTimers.current.forEach((timer) => clearTimeout(timer));
+      feedbackTimers.current.clear();
+    },
+    []
+  );
+
+  const copyBookingId = async (bookingId: string) => {
+    const showFeedback = (message: string) => {
+      const previousTimer = feedbackTimers.current.get(bookingId);
+      if (previousTimer) clearTimeout(previousTimer);
+
+      setCopyFeedback((current) => ({ ...current, [bookingId]: message }));
+      const timer = setTimeout(() => {
+        setCopyFeedback((current) => {
+          const next = { ...current };
+          delete next[bookingId];
+          return next;
+        });
+        feedbackTimers.current.delete(bookingId);
+      }, 3000);
+      feedbackTimers.current.set(bookingId, timer);
+    };
+
+    try {
+      await navigator.clipboard.writeText(bookingId);
+      showFeedback('Booking ID copied.');
+    } catch {
+      showFeedback('Could not copy the booking ID. Please copy it manually.');
+    }
+  };
+
   return (
     <section className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -95,13 +133,30 @@ export function IncomingJobRadar({
                 <Card className="border-amber-200/80 bg-linear-to-br from-amber-50/35 via-white to-white p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-heading text-xs font-bold text-[#2563EB] tabular-nums">
-                          {job.id}
-                        </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {job.id && (
+                          <>
+                            <span className="font-heading text-xs font-bold text-[#2563EB] tabular-nums">
+                              {job.id}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label="Copy booking ID"
+                              onClick={() => void copyBookingId(job.id)}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+                            >
+                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </>
+                        )}
                         <Badge variant="amber">{cat?.name ?? 'Repair'}</Badge>
                         <Badge variant="slate">{job.status}</Badge>
                       </div>
+                      {job.id && copyFeedback[job.id] && (
+                        <p role="status" aria-live="polite" className="mt-1 text-xs text-slate-600">
+                          {copyFeedback[job.id]}
+                        </p>
+                      )}
                       <h3 className="mt-1.5 font-heading text-base font-bold text-slate-900">
                         {job.problemSummary}
                       </h3>
@@ -163,7 +218,7 @@ export function IncomingJobRadar({
                       className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                     >
                       <Check className="h-4 w-4" />
-                      <span>{busy ? 'Updating...' : 'Accept Request'}</span>
+                      <span>{busy ? 'Accepting...' : 'Accept Booking'}</span>
                     </motion.button>
 
                     <motion.button
