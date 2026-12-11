@@ -136,6 +136,9 @@ export function CategoryGrid({
                 <p className="font-heading text-sm font-bold text-slate-900">
                   {cat.name}
                 </p>
+                <p className="mt-1 text-xs leading-4 text-slate-500">
+                  {cat.description}
+                </p>
                 <p className="mt-0.5 text-[11px] text-slate-500">
                   ETA ~{cat.avgEtaMinutes}m
                 </p>
