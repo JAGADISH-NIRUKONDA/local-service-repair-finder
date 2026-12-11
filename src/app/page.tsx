@@ -34,6 +34,7 @@ const KEYWORD_CATEGORY_MAP: Record<string, string[]> = {
 const EMPTY_CATEGORIES: ServiceCategory[] = [];
 const EMPTY_TECHNICIANS: Technician[] = [];
 const RECENT_CATEGORIES_STORAGE_KEY = 'fixtrust-recent-categories';
+type ProviderSortOption = 'recommended' | 'rating' | 'distance' | 'eta';
 
 export default function CustomerDiscoveryPage() {
   const { snapshot, loading } = useLiveSync();
@@ -44,6 +45,8 @@ export default function CustomerDiscoveryPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [locationQuery, setLocationQuery] = useState('');
   const [maxInspectionFee, setMaxInspectionFee] = useState<number | null>(null);
+  const [providerSort, setProviderSort] =
+    useState<ProviderSortOption>('recommended');
   const [bookingTarget, setBookingTarget] = useState<{
     technician: Technician;
     category: ServiceCategory;
@@ -218,6 +221,15 @@ export default function CustomerDiscoveryPage() {
         return !feeCategory || feeCategory.baseInspectionFee <= maxInspectionFee;
       })
       .sort((a, b) => {
+        if (providerSort === 'rating') {
+          return b.rating - a.rating || a.distanceKm - b.distanceKm;
+        }
+        if (providerSort === 'distance') {
+          return a.distanceKm - b.distanceKm;
+        }
+        if (providerSort === 'eta') {
+          return a.etaMinutes - b.etaMinutes || a.distanceKm - b.distanceKm;
+        }
         if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
         return a.distanceKm - b.distanceKm;
       });
@@ -227,6 +239,7 @@ export default function CustomerDiscoveryPage() {
     effectiveCategoryId,
     locationQuery,
     maxInspectionFee,
+    providerSort,
     selectedCategoryId,
     searchQuery,
     matchedCategoryFromSearch,
@@ -476,6 +489,33 @@ export default function CustomerDiscoveryPage() {
             </select>
           </label>
         </div>
+        <label
+          htmlFor="provider-sort"
+          className="block max-w-sm text-xs font-semibold text-slate-600"
+        >
+          Sort providers
+          <select
+            id="provider-sort"
+            value={providerSort}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (
+                value === 'recommended' ||
+                value === 'rating' ||
+                value === 'distance' ||
+                value === 'eta'
+              ) {
+                setProviderSort(value);
+              }
+            }}
+            className="mt-1.5 h-10 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10"
+          >
+            <option value="recommended">Recommended</option>
+            <option value="rating">Highest rated</option>
+            <option value="distance">Nearest</option>
+            <option value="eta">Fastest arrival</option>
+          </select>
+        </label>
         <p className="sr-only" aria-live="polite" aria-atomic="true">
           {verifiedTechnicians.length} matching service {verifiedTechnicians.length === 1 ? 'provider' : 'providers'} found.
         </p>
