@@ -123,8 +123,16 @@ export default function RegisterPage() {
                   onChange={(event) => setName(event.target.value)}
                   minLength={2}
                   maxLength={80}
+                  aria-describedby="register-name-count"
                   required
                 />
+                <p
+                  id="register-name-count"
+                  aria-live="off"
+                  className="mt-1 text-right text-xs text-slate-500"
+                >
+                  Character count: {name.length}/80
+                </p>
               </div>
 
               <div>
