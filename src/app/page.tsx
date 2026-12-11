@@ -341,6 +341,19 @@ export default function CustomerDiscoveryPage() {
               </span>
             </div>
           )}
+
+          {(selectedCategoryId !== 'all' || searchQuery.trim()) && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategoryId('all');
+                setSearchQuery('');
+              }}
+              className="text-xs font-semibold text-[#2563EB] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+            >
+              Clear filters
+            </button>
+          )}
         </div>
 
         <ProviderList
