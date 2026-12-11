@@ -41,8 +41,24 @@ export default function RegisterPage() {
     event.preventDefault();
     setError('');
 
+    const form = event.currentTarget;
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      const firstInvalidField = [
+        'register-name',
+        'register-email',
+        'register-password',
+        'register-confirm-password',
+      ]
+        .map((id) => document.getElementById(id) as HTMLInputElement | null)
+        .find((field) => field && !field.validity.valid);
+      firstInvalidField?.focus();
+      return;
+    }
+
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
+      document.getElementById('register-confirm-password')?.focus();
       return;
     }
 
@@ -111,7 +127,7 @@ export default function RegisterPage() {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               <div>
                 <label htmlFor="register-name" className="mb-1.5 block text-sm font-medium text-slate-700">
                   Full name
