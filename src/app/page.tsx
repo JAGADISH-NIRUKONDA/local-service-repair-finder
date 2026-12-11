@@ -57,6 +57,9 @@ export default function CustomerDiscoveryPage() {
   const categories = snapshot?.categories ?? EMPTY_CATEGORIES;
   const allTechnicians = snapshot?.technicians ?? EMPTY_TECHNICIANS;
   const bookings = snapshot?.bookings ?? [];
+  const activeBookingCount = bookings.filter(
+    (booking) => booking.status !== 'COMPLETED' && booking.status !== 'DECLINED'
+  ).length;
   const inspectionFeeOptions = useMemo(
     () =>
       [...new Set(categories.map((category) => category.baseInspectionFee))].sort(
@@ -338,6 +341,14 @@ export default function CustomerDiscoveryPage() {
               </p>
               <p className="font-heading text-base font-bold text-slate-900 tabular-nums">
                 {bookings.length}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#E2E8F0] bg-slate-50 px-4 py-2.5">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                Active Platform Bookings
+              </p>
+              <p className="font-heading text-base font-bold text-slate-900 tabular-nums">
+                {activeBookingCount}
               </p>
             </div>
           </div>
