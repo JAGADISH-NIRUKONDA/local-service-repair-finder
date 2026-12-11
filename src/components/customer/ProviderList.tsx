@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   BadgeCheck,
@@ -13,6 +14,7 @@ import { ServiceCategory, Technician } from '@/lib/types';
 import { AnimatedNumber } from '@/components/shared/AnimatedNumber';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
 
 interface ProviderListProps {
   technicians: Technician[];
@@ -46,6 +48,9 @@ export function ProviderList({
   selectedCategoryId,
   onBook,
 }: ProviderListProps) {
+  const [profileTechnician, setProfileTechnician] =
+    useState<Technician | null>(null);
+
   if (technicians.length === 0) {
     return (
       <Card className="p-8 text-center">
@@ -60,13 +65,14 @@ export function ProviderList({
   }
 
   return (
-    <motion.div
-      key={`${selectedCategoryId}-${technicians.map((t) => t.id).join(',')}`}
-      variants={listVariants}
-      initial="hidden"
-      animate="visible"
-      className="grid gap-4 md:grid-cols-2"
-    >
+    <>
+      <motion.div
+        key={`${selectedCategoryId}-${technicians.map((t) => t.id).join(',')}`}
+        variants={listVariants}
+        initial="hidden"
+        animate="visible"
+        className="grid gap-4 md:grid-cols-2"
+      >
       {technicians.map((tech) => {
         const primaryCategory =
           (selectedCategoryId !== 'all'
@@ -160,24 +166,90 @@ export function ProviderList({
                 </div>
               </div>
 
-              <div className="mt-4 flex items-center justify-between gap-3 pt-1">
+              <div className="mt-4 flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
                 <span className="truncate text-xs text-slate-500">
                   Serves {tech.area}
                 </span>
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.97 }}
-                  disabled={!tech.isOnline}
-                  onClick={() => onBook(tech, primaryCategory)}
-                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] px-5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-colors hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer"
-                >
-                  {tech.isOnline ? 'Book in 2 Taps' : 'Currently Offline'}
-                </motion.button>
+                <div className="flex shrink-0 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setProfileTechnician(tech)}
+                    aria-label={`View profile for ${tech.name}`}
+                    className="inline-flex h-10 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+                  >
+                    View profile
+                  </button>
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.97 }}
+                    disabled={!tech.isOnline}
+                    onClick={() => onBook(tech, primaryCategory)}
+                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] px-5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-colors hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer"
+                  >
+                    {tech.isOnline ? 'Book in 2 Taps' : 'Currently Offline'}
+                  </motion.button>
+                </div>
               </div>
             </Card>
           </motion.div>
         );
       })}
-    </motion.div>
+      </motion.div>
+      <Dialog
+        open={Boolean(profileTechnician)}
+        onClose={() => setProfileTechnician(null)}
+        title={profileTechnician?.name}
+        subtitle={profileTechnician?.specialty}
+      >
+        {profileTechnician && (
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-xs font-semibold text-slate-500">Rating</dt>
+              <dd className="mt-1 text-sm font-semibold text-slate-900">
+                {profileTechnician.rating.toFixed(1)} / 5
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-slate-500">
+                Completed jobs
+              </dt>
+              <dd className="mt-1 text-sm font-semibold text-slate-900">
+                {profileTechnician.completedJobs}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-slate-500">Distance</dt>
+              <dd className="mt-1 text-sm font-semibold text-slate-900">
+                {profileTechnician.distanceKm.toFixed(1)} km
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-slate-500">
+                Estimated arrival
+              </dt>
+              <dd className="mt-1 text-sm font-semibold text-slate-900">
+                About {profileTechnician.etaMinutes} minutes
+              </dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-xs font-semibold text-slate-500">
+                Service areas
+              </dt>
+              <dd className="mt-1 text-sm text-slate-900">
+                {profileTechnician.serviceAreas?.length
+                  ? profileTechnician.serviceAreas
+                      .map((area) =>
+                        [area.locality, area.city, area.postalCode]
+                          .filter(Boolean)
+                          .join(', ')
+                      )
+                      .join(' • ')
+                  : profileTechnician.area}
+              </dd>
+            </div>
+          </dl>
+        )}
+      </Dialog>
+    </>
   );
 }
