@@ -149,16 +149,29 @@ export default function RegisterPage() {
                 <label htmlFor="register-password" className="mb-1.5 block text-sm font-medium text-slate-700">
                   Password
                 </label>
-                <Input
-                  id="register-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  minLength={8}
-                  maxLength={128}
-                  required
-                />
+                <div className="relative">
+                  <Input
+                    id="register-password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    minLength={8}
+                    maxLength={128}
+                    required
+                    className={password ? 'pr-11' : undefined}
+                  />
+                  {password && (
+                    <button
+                      type="button"
+                      aria-label="Clear password"
+                      onClick={() => setPassword('')}
+                      className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-xl text-slate-500 transition-colors hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2563EB]/40"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
                 <p className="mt-1 text-xs text-slate-500">Use at least 8 characters.</p>
                 <div className="mt-2" aria-live="polite" aria-atomic="true">
                   <div
