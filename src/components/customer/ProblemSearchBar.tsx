@@ -106,7 +106,7 @@ export function ProblemSearchBar({ value, onChange }: ProblemSearchBarProps) {
       <div className="flex justify-end">
         <span
           id="problem-search-character-count"
-          aria-live="polite"
+          aria-live="off"
           aria-atomic="true"
           className="text-right text-[11px] font-medium text-slate-400 tabular-nums"
         >
