@@ -57,12 +57,17 @@ export default function CustomerDiscoveryPage() {
   const categories = snapshot?.categories ?? EMPTY_CATEGORIES;
   const allTechnicians = snapshot?.technicians ?? EMPTY_TECHNICIANS;
   const bookings = snapshot?.bookings ?? [];
+<<<<<<< HEAD
+=======
+
+>>>>>>> origin/feature/customer-completed-booking-count
   const completedBookingCount = bookings.filter(
     (booking) => booking.status === 'COMPLETED'
   ).length;
   const activeBookingCount = bookings.filter(
     (booking) => booking.status !== 'COMPLETED' && booking.status !== 'DECLINED'
   ).length;
+
   const inspectionFeeOptions = useMemo(
     () =>
       [...new Set(categories.map((category) => category.baseInspectionFee))].sort(
@@ -70,6 +75,7 @@ export default function CustomerDiscoveryPage() {
       ),
     [categories]
   );
+
   const selectCategory = (categoryId: string | 'all') => {
     setSelectedCategoryId(categoryId);
     if (categoryId === 'all') return;
@@ -88,6 +94,7 @@ export default function CustomerDiscoveryPage() {
       console.error('Failed to save recently viewed categories:', error);
     }
   };
+
   const recentCategories = useMemo(
     () =>
       recentCategoryIds
@@ -95,6 +102,7 @@ export default function CustomerDiscoveryPage() {
         .filter((category): category is ServiceCategory => category !== undefined),
     [categories, recentCategoryIds]
   );
+
   const popularCategoryId = useMemo(() => {
     const bookingCounts = new Map<string, number>();
     bookings.forEach((booking) => {
@@ -112,6 +120,7 @@ export default function CustomerDiscoveryPage() {
       return currentCount > popularCount ? category.id : popularId;
     }, null);
   }, [bookings, categories]);
+
   const upcomingBookings = bookings
     .filter((booking) =>
       ['BOOKED', 'ASSIGNED', 'ON_THE_WAY'].includes(booking.status)
@@ -265,6 +274,7 @@ export default function CustomerDiscoveryPage() {
       maxInspectionFee !== null ||
       availableOnly
   );
+
   const clearFilters = () => {
     setSelectedCategoryId('all');
     setSearchQuery('');
@@ -297,9 +307,7 @@ export default function CustomerDiscoveryPage() {
           <div className="max-w-2xl space-y-2.5">
             <div className="flex items-center gap-2 text-sm font-semibold text-[#2563EB] sm:text-base">
               <Smile className="h-4 w-4 shrink-0 text-[#10B981] sm:h-5 sm:w-5" aria-hidden="true" />
-              <p>
-                {timeGreeting ?? 'Welcome'}
-              </p>
+              <p>{timeGreeting ?? 'Welcome'}</p>
             </div>
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-[#059669]">
               <ShieldCheck className="h-3.5 w-3.5" />
@@ -354,6 +362,17 @@ export default function CustomerDiscoveryPage() {
             </div>
             <div className="rounded-2xl border border-[#E2E8F0] bg-slate-50 px-4 py-2.5">
               <p className="text-[11px] uppercase tracking-wider text-slate-400">
+<<<<<<< HEAD
+=======
+                Completed Platform Bookings
+              </p>
+              <p className="font-heading text-base font-bold text-slate-900 tabular-nums">
+                {completedBookingCount}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#E2E8F0] bg-slate-50 px-4 py-2.5">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">
+>>>>>>> origin/feature/customer-completed-booking-count
                 Platform Bookings
               </p>
               <p className="font-heading text-base font-bold text-slate-900 tabular-nums">
