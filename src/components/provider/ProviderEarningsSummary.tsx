@@ -123,7 +123,7 @@ export function ProviderEarningsSummary({
             id="provider-earnings-title"
             className="font-heading text-xl font-extrabold text-slate-900"
           >
-            Provider Earnings
+            Earnings & Payments
           </h2>
           <p className="mt-1 text-sm text-slate-500">
             Completed job earnings calculated from recorded bookings.

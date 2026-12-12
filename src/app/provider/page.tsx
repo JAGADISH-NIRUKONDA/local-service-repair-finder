@@ -1,8 +1,18 @@
+
 'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Wrench } from 'lucide-react';
+import {
+  BriefcaseBusiness,
+  CalendarClock,
+  CheckCircle2,
+  Clock3,
+  IndianRupee,
+  Star,
+  Wrench,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useLiveSync } from '@/hooks/useLiveSync';
 import { IncomingJobRadar } from '@/components/provider/IncomingJobRadar';
 import { JobExecutionCard } from '@/components/provider/JobExecutionCard';
@@ -58,11 +68,19 @@ export default function TechnicianDashboardPage() {
         return technician ? [technician] : [];
       })
     : [];
-  const approvedTechs = technicians.filter((t) => t.kycStatus === 'APPROVED');
-  const currentTech =
-    approvedTechs.find((t) => t.id === activeTechnicianId) ?? approvedTechs[0];
 
-  const bookings = Array.isArray(snapshot?.bookings) ? snapshot.bookings : [];
+  const approvedTechs = technicians.filter(
+    (technician) => technician.kycStatus === 'APPROVED'
+  );
+
+  const currentTech =
+    approvedTechs.find((technician) => technician.id === activeTechnicianId) ??
+    approvedTechs[0];
+
+  const bookings = Array.isArray(snapshot?.bookings)
+    ? snapshot.bookings
+    : [];
+
   const categories = Array.isArray(snapshot?.categories)
     ? snapshot.categories
     : [];
@@ -71,11 +89,19 @@ export default function TechnicianDashboardPage() {
     ? getProviderIncomingRequests(bookings, currentTech.id)
     : [];
 
+  const providerBookings = currentTech
+    ? bookings.filter(
+        (booking) => booking.technicianId === currentTech.id
+      )
+    : [];
+
   const activeExecutionJobs = currentTech
     ? getProviderActiveJobs(bookings, currentTech.id)
     : [];
 
-  const completedJobs = bookings.filter((b) => b.status === 'COMPLETED');
+  const completedJobs = providerBookings.filter(
+    (booking) => booking.status === 'COMPLETED'
+  );
 
   if (!currentTech) {
     return (
@@ -85,6 +111,7 @@ export default function TechnicianDashboardPage() {
             ? 'No approved provider profile is available.'
             : 'Provider profile could not be loaded.'}
         </p>
+
         {!snapshot && (
           <button
             type="button"
@@ -100,11 +127,13 @@ export default function TechnicianDashboardPage() {
 
   const handleAccept = async (bookingId: string) => {
     setBusyJobId(bookingId);
+
     try {
       await updateBookingAction(bookingId, {
         action: 'ACCEPT',
         technicianId: currentTech.id,
       });
+
       notify({
         title: `Accepted ${bookingId}`,
         description: 'Job moved to Active Execution below.',
@@ -121,19 +150,27 @@ export default function TechnicianDashboardPage() {
     }
   };
 
-  const handleDecline = async (bookingId: string, reason?: string): Promise<boolean> => {
+  const handleDecline = async (
+    bookingId: string,
+    reason?: string
+  ): Promise<boolean> => {
     setBusyJobId(bookingId);
+
     try {
       await updateBookingAction(bookingId, {
         action: 'DECLINE',
         technicianId: currentTech.id,
         declineReason: reason,
       });
+
       notify({
         title: `Declined ${bookingId}`,
-        description: reason ? 'The booking was declined with your reason.' : 'Booking status updated.',
+        description: reason
+          ? 'The booking was declined with your reason.'
+          : 'Booking status updated.',
         variant: 'success',
       });
+
       return true;
     } catch (err) {
       notify({
@@ -141,6 +178,7 @@ export default function TechnicianDashboardPage() {
         description: err instanceof Error ? err.message : 'Error',
         variant: 'error',
       });
+
       return false;
     } finally {
       setBusyJobId(null);
@@ -153,6 +191,7 @@ export default function TechnicianDashboardPage() {
     slot: ProviderRescheduleSlot
   ): Promise<boolean> => {
     setBusyJobId(bookingId);
+
     try {
       await updateBookingAction(bookingId, {
         action: 'REQUEST_RESCHEDULE',
@@ -161,11 +200,14 @@ export default function TechnicianDashboardPage() {
         rescheduleStartTime: slot.scheduledStartTime,
         rescheduleEndTime: slot.scheduledEndTime,
       });
+
       notify({
         title: 'Rescheduling request sent',
-        description: 'The appointment remains unchanged while the customer reviews the new time.',
+        description:
+          'The appointment remains unchanged while the customer reviews the new time.',
         variant: 'success',
       });
+
       return true;
     } catch (err) {
       notify({
@@ -173,6 +215,7 @@ export default function TechnicianDashboardPage() {
         description: err instanceof Error ? err.message : 'Error',
         variant: 'error',
       });
+
       return false;
     } finally {
       setBusyJobId(null);
@@ -181,11 +224,13 @@ export default function TechnicianDashboardPage() {
 
   const handleStartTravel = async (bookingId: string) => {
     setBusyJobId(bookingId);
+
     try {
       await updateBookingAction(bookingId, {
         action: 'ON_THE_WAY',
         technicianId: currentTech.id,
       });
+
       notify({
         title: 'Travel started',
         description: 'The booking is now marked as on the way.',
@@ -204,11 +249,13 @@ export default function TechnicianDashboardPage() {
 
   const handleMarkArrived = async (bookingId: string) => {
     setBusyJobId(bookingId);
+
     try {
       await updateBookingAction(bookingId, {
         action: 'ARRIVE',
         technicianId: currentTech.id,
       });
+
       notify({
         title: 'Arrival recorded',
         description: 'The booking now shows your arrival time.',
@@ -225,14 +272,19 @@ export default function TechnicianDashboardPage() {
     }
   };
 
-  const handleVerifyOtp = async (bookingId: string, otp: string) => {
+  const handleVerifyOtp = async (
+    bookingId: string,
+    otp: string
+  ) => {
     setBusyJobId(bookingId);
+
     try {
       await updateBookingAction(bookingId, {
         action: 'VERIFY_OTP',
         otp,
         technicianId: currentTech.id,
       });
+
       notify({
         title: 'Repair started',
         description: 'Safety OTP verified • Base inspection fee waived.',
@@ -254,17 +306,20 @@ export default function TechnicianDashboardPage() {
     progressNote: string
   ): Promise<boolean> => {
     setBusyJobId(bookingId);
+
     try {
       await updateBookingAction(bookingId, {
         action: 'UPDATE_PROGRESS',
         technicianId: currentTech.id,
         progressNote,
       });
+
       notify({
         title: 'Progress updated',
         description: 'The latest repair progress has been recorded.',
         variant: 'success',
       });
+
       return true;
     } catch (err) {
       notify({
@@ -272,6 +327,7 @@ export default function TechnicianDashboardPage() {
         description: err instanceof Error ? err.message : 'Error',
         variant: 'error',
       });
+
       return false;
     } finally {
       setBusyJobId(null);
@@ -284,12 +340,14 @@ export default function TechnicianDashboardPage() {
     sparePartsNote: string
   ) => {
     setBusyJobId(bookingId);
+
     try {
       await updateBookingAction(bookingId, {
         action: 'COMPLETE',
         sparePartsCost,
         sparePartsNote,
       });
+
       notify({
         title: `Job ${bookingId} Completed`,
         description: 'Itemized receipt finalized & earnings credited.',
@@ -308,64 +366,149 @@ export default function TechnicianDashboardPage() {
 
   return (
     <div className="space-y-8">
-      <ProviderWelcomeGreeting providerName={currentTech.name} />
+      <section
+        id="provider-overview"
+        aria-label="Provider dashboard overview"
+        className="scroll-mt-6 space-y-5"
+      >
+        <ProviderWelcomeGreeting providerName={currentTech.name} />
 
-      <ProviderProfileSummary technician={currentTech} categories={categories}>
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor="tech-profile-select"
-            className="text-xs font-semibold text-slate-500"
-          >
-            Acting as:
-          </label>
-          <select
-            id="tech-profile-select"
-            value={currentTech.id}
-            onChange={(e) => setActiveTechnicianId(e.target.value)}
-            className="h-9 max-w-48 rounded-xl border border-[#E2E8F0] bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus:border-[#2563EB] focus:outline-none"
-          >
-            {approvedTechs.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name || 'Unnamed provider'}
-              </option>
-            ))}
-          </select>
+        <nav
+          aria-label="Provider dashboard sections"
+          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+        >
+          {[
+            ['Overview', '#provider-overview'],
+            ['Requests', '#provider-requests'],
+            ['Active jobs', '#provider-active-jobs'],
+            ['Completed', '#provider-completed-jobs'],
+            ['Earnings & payments', '#provider-earnings'],
+            ['Reviews', '#provider-reviews'],
+            ['Availability', '#provider-availability'],
+            ['Notifications', '#provider-notifications'],
+            ['Profile', '#provider-profile'],
+          ].map(([label, href]) => (
+            <a
+              key={href}
+              href={href}
+              className="shrink-0 rounded-full border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          <OverviewCard
+            label="Total bookings"
+            value={providerBookings.length}
+            detail="Assigned to this provider"
+            Icon={BriefcaseBusiness}
+          />
+
+          <OverviewCard
+            label="Pending requests"
+            value={incomingJobs.length}
+            detail="Awaiting a response"
+            Icon={Clock3}
+          />
+
+          <OverviewCard
+            label="Accepted jobs"
+            value={activeExecutionJobs.length}
+            detail="In progress or en route"
+            Icon={CalendarClock}
+          />
+
+          <OverviewCard
+            label="Completed jobs"
+            value={completedJobs.length}
+            detail="Provider booking history"
+            Icon={CheckCircle2}
+          />
+
+          <OverviewCard
+            label="Weekly earnings"
+            value={`₹${currentTech.weeklyEarnings.toLocaleString('en-IN')}`}
+            detail="Recorded on provider profile"
+            Icon={IndianRupee}
+          />
+
+          <OverviewCard
+            label="Average rating"
+            value={`${currentTech.rating.toFixed(1)} / 5`}
+            detail="Stored provider rating"
+            Icon={Star}
+          />
         </div>
+      </section>
 
-      </ProviderProfileSummary>
+      <div id="provider-profile" className="scroll-mt-6">
+        <ProviderProfileSummary
+          technician={currentTech}
+          categories={categories}
+        >
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="tech-profile-select"
+              className="text-xs font-semibold text-slate-500"
+            >
+              Acting as:
+            </label>
 
-      <ProviderAvailabilityManagement
-        key={currentTech.id}
-        technician={currentTech}
-        onSave={updateTechnicianAvailability}
-      />
+            <select
+              id="tech-profile-select"
+              value={currentTech.id}
+              onChange={(e) => setActiveTechnicianId(e.target.value)}
+              className="h-9 max-w-48 rounded-xl border border-[#E2E8F0] bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus:border-[#2563EB] focus:outline-none"
+            >
+              {approvedTechs.map((technician) => (
+                <option key={technician.id} value={technician.id}>
+                  {technician.name || 'Unnamed provider'}
+                </option>
+              ))}
+            </select>
+          </div>
+        </ProviderProfileSummary>
+      </div>
 
-      <ProviderWorkingHours
-        key={`working-hours-${currentTech.id}`}
-        technician={currentTech}
-        onSave={updateTechnicianWorkingHours}
-      />
+      <div id="provider-availability" className="scroll-mt-6 space-y-8">
+        <ProviderAvailabilityManagement
+          key={currentTech.id}
+          technician={currentTech}
+          onSave={updateTechnicianAvailability}
+        />
 
-      <ProviderHolidayManagement
-        key={`holidays-${currentTech.id}`}
-        technician={currentTech}
-        onSave={updateTechnicianHolidays}
-      />
+        <ProviderWorkingHours
+          key={`working-hours-${currentTech.id}`}
+          technician={currentTech}
+          onSave={updateTechnicianWorkingHours}
+        />
 
-      <ProviderServiceAreaManagement
-        key={`service-areas-${currentTech.id}`}
-        technician={currentTech}
-        onSave={updateTechnicianServiceAreas}
-      />
+        <ProviderHolidayManagement
+          key={`holidays-${currentTech.id}`}
+          technician={currentTech}
+          onSave={updateTechnicianHolidays}
+        />
 
-      <ProviderDailyJobCapacity
-        key={`capacity-${currentTech.id}`}
-        technician={currentTech}
+        <ProviderServiceAreaManagement
+          key={`service-areas-${currentTech.id}`}
+          technician={currentTech}
+          onSave={updateTechnicianServiceAreas}
+        />
+
+        <ProviderDailyJobCapacity
+          key={`capacity-${currentTech.id}`}
+          technician={currentTech}
+          bookings={bookings}
+          onSave={updateTechnicianJobCapacity}
+        />
+      </div>
+
+      <ProviderJobStatistics
         bookings={bookings}
-        onSave={updateTechnicianJobCapacity}
+        providerId={currentTech.id}
       />
-
-      <ProviderJobStatistics bookings={bookings} providerId={currentTech.id} />
 
       <ProviderDailyJobSchedule
         bookings={bookings}
@@ -378,12 +521,19 @@ export default function TechnicianDashboardPage() {
         onRequestReschedule={handleRequestReschedule}
       />
 
-      <ProviderEarningsSummary bookings={bookings} providerId={currentTech.id} />
+      <div id="provider-earnings" className="scroll-mt-6">
+        <ProviderEarningsSummary
+          bookings={bookings}
+          providerId={currentTech.id}
+        />
+      </div>
 
-      <ProviderPerformanceSummary
-        bookings={bookings}
-        technician={currentTech}
-      />
+      <div id="provider-reviews" className="scroll-mt-6">
+        <ProviderPerformanceSummary
+          bookings={bookings}
+          technician={currentTech}
+        />
+      </div>
 
       {/* Incoming Job Radar */}
       <IncomingJobRadar
@@ -398,20 +548,32 @@ export default function TechnicianDashboardPage() {
       />
 
       {/* Provider Active Job Details, Execution & Billing */}
-      <section className="space-y-3">
+      <section
+        id="provider-active-jobs"
+        aria-labelledby="provider-active-jobs-title"
+        className="scroll-mt-6 space-y-3"
+      >
         <div className="flex items-center gap-2">
           <Wrench className="h-4.5 w-4.5 text-[#2563EB]" />
+
           <h2 className="font-heading text-lg font-bold text-slate-900">
-            Active Job Details & Execution
+            <span id="provider-active-jobs-title">
+              Active Job Details & Execution
+            </span>
           </h2>
+
           <Badge variant="blue" className="tabular-nums">
             {activeExecutionJobs.length} active
           </Badge>
         </div>
 
         {snapshotError && (
-          <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Job refresh failed: {snapshotError}. Displayed job details may be out of date.
+          <p
+            role="alert"
+            className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+          >
+            Job refresh failed: {snapshotError}. Displayed job details may be
+            out of date.
           </p>
         )}
 
@@ -420,8 +582,10 @@ export default function TechnicianDashboardPage() {
             <p className="text-sm font-semibold text-slate-700">
               No active jobs
             </p>
+
             <p className="mt-1 text-xs text-slate-500">
-              Jobs assigned to you will appear here with their appointment details and current workflow stage.
+              Jobs assigned to you will appear here with their appointment
+              details and current workflow stage.
             </p>
           </Card>
         ) : (
@@ -430,7 +594,9 @@ export default function TechnicianDashboardPage() {
               <JobExecutionCard
                 key={job.id}
                 job={job}
-                category={categories.find((c) => c.id === job.categoryId)}
+                category={categories.find(
+                  (category) => category.id === job.categoryId
+                )}
                 onStartTravel={handleStartTravel}
                 onMarkArrived={handleMarkArrived}
                 onVerifyOtp={handleVerifyOtp}
@@ -444,11 +610,23 @@ export default function TechnicianDashboardPage() {
       </section>
 
       {/* Completed Job History */}
-      {completedJobs.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="font-heading text-base font-bold text-slate-900">
-            Recently Completed Jobs
-          </h2>
+      <section
+        id="provider-completed-jobs"
+        aria-labelledby="provider-completed-jobs-title"
+        className="scroll-mt-6 space-y-3"
+      >
+        <h2
+          id="provider-completed-jobs-title"
+          className="font-heading text-base font-bold text-slate-900"
+        >
+          Completed Jobs
+        </h2>
+
+        {completedJobs.length === 0 ? (
+          <Card className="p-5 text-sm text-slate-500">
+            No completed jobs for this provider yet.
+          </Card>
+        ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {completedJobs.map((job) => (
               <Link key={job.id} href={`/bookings/${job.id}`}>
@@ -458,16 +636,22 @@ export default function TechnicianDashboardPage() {
                       <span className="font-heading text-xs font-bold text-slate-900 tabular-nums">
                         {job.id}
                       </span>
+
                       <Badge variant="emerald">
                         <CheckCircle2 className="h-3 w-3" />
                         Completed
                       </Badge>
                     </div>
+
                     <p className="mt-1 text-sm font-semibold text-slate-800">
                       {job.problemSummary}
                     </p>
-                    <p className="text-xs text-slate-500">{job.customerName}</p>
+
+                    <p className="text-xs text-slate-500">
+                      {job.customerName}
+                    </p>
                   </div>
+
                   <span className="font-heading text-base font-extrabold text-[#059669] tabular-nums">
                     ₹{job.pricing.totalAmount}
                   </span>
@@ -475,8 +659,41 @@ export default function TechnicianDashboardPage() {
               </Link>
             ))}
           </div>
-        </section>
-      )}
+        )}
+      </section>
     </div>
+  );
+}
+
+function OverviewCard({
+  label,
+  value,
+  detail,
+  Icon,
+}: {
+  label: string;
+  value: string | number;
+  detail: string;
+  Icon: LucideIcon;
+}) {
+  return (
+    <Card className="min-w-0 p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-xs font-semibold text-slate-500">{label}</p>
+
+        <Icon
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0 text-[#2563EB]"
+        />
+      </div>
+
+      <p className="mt-3 break-words font-heading text-2xl font-extrabold text-slate-900 tabular-nums">
+        {value}
+      </p>
+
+      <p className="mt-1 text-[11px] leading-4 text-slate-500">
+        {detail}
+      </p>
+    </Card>
   );
 }
