@@ -16,6 +16,7 @@ import { ProviderWorkingHours } from '@/components/provider/ProviderWorkingHours
 import { ProviderHolidayManagement } from '@/components/provider/ProviderHolidayManagement';
 import { ProviderServiceAreaManagement } from '@/components/provider/ProviderServiceAreaManagement';
 import { ProviderDailyJobCapacity } from '@/components/provider/ProviderDailyJobCapacity';
+import { ProviderDailyJobSchedule } from '@/components/provider/ProviderDailyJobSchedule';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { parseProviderTechnician } from '@/lib/providerProfile';
@@ -24,6 +25,7 @@ import { getProviderIncomingRequests } from '@/lib/providerIncomingRequests';
 export default function TechnicianDashboardPage() {
   const {
     snapshot,
+    snapshotError,
     loading,
     activeTechnicianId,
     setActiveTechnicianId,
@@ -276,6 +278,14 @@ export default function TechnicianDashboardPage() {
 
       <ProviderJobStatistics bookings={bookings} providerId={currentTech.id} />
 
+      <ProviderDailyJobSchedule
+        bookings={bookings}
+        categories={categories}
+        providerId={currentTech.id}
+        loading={loading}
+        error={snapshotError}
+      />
+
       <ProviderEarningsSummary bookings={bookings} providerId={currentTech.id} />
 
       <ProviderPerformanceSummary
@@ -285,7 +295,9 @@ export default function TechnicianDashboardPage() {
 
       {/* Incoming Job Radar */}
       <IncomingJobRadar
+        key={`incoming-requests-${currentTech.id}`}
         incomingBookings={incomingJobs}
+        providerId={currentTech.id}
         categories={categories}
         isOnline={currentTech.isOnline}
         onAccept={handleAccept}

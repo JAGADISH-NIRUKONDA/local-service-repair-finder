@@ -5,20 +5,34 @@ export const dynamic = 'force-dynamic';
 
 export async function PATCH(request: NextRequest) {
   try {
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Request body must be valid JSON' }, { status: 400 });
+    }
+
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Invalid dispute update' }, { status: 400 });
+    }
+
     const { disputeId, status } = body as {
-      disputeId?: string;
-      status?: 'RESOLVED' | 'REFUNDED';
+      disputeId?: unknown;
+      status?: unknown;
     };
 
-    if (!disputeId || (status !== 'RESOLVED' && status !== 'REFUNDED')) {
+    if (
+      typeof disputeId !== 'string' ||
+      !disputeId.trim() ||
+      (status !== 'RESOLVED' && status !== 'REFUNDED')
+    ) {
       return NextResponse.json(
         { error: 'disputeId and valid status (RESOLVED | REFUNDED) are required' },
         { status: 400 }
       );
     }
 
-    const dispute = resolveDispute(disputeId, status);
+    const dispute = resolveDispute(disputeId.trim(), status);
     return NextResponse.json({ dispute, snapshot: getSnapshot() });
   } catch (err) {
     const message =

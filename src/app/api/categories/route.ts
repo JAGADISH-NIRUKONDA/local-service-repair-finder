@@ -10,8 +10,22 @@ export async function GET() {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { categoryId, baseInspectionFee, standardServiceCharge } = body;
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Request body must be valid JSON' }, { status: 400 });
+    }
+
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Invalid category update' }, { status: 400 });
+    }
+
+    const { categoryId, baseInspectionFee, standardServiceCharge } = body as {
+      categoryId?: unknown;
+      baseInspectionFee?: unknown;
+      standardServiceCharge?: unknown;
+    };
 
     if (!categoryId || typeof baseInspectionFee !== 'number') {
       return NextResponse.json(
@@ -20,12 +34,23 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
+    if (
+      typeof categoryId !== 'string' ||
+      !categoryId.trim() ||
+      !Number.isFinite(baseInspectionFee) ||
+      baseInspectionFee < 0 ||
+      (standardServiceCharge !== undefined &&
+        (typeof standardServiceCharge !== 'number' ||
+          !Number.isFinite(standardServiceCharge) ||
+          standardServiceCharge < 0))
+    ) {
+      return NextResponse.json({ error: 'Invalid category rate values' }, { status: 400 });
+    }
+
     const updated = updateCategoryRate(
-      categoryId,
+      categoryId.trim(),
       baseInspectionFee,
-      typeof standardServiceCharge === 'number'
-        ? standardServiceCharge
-        : undefined
+      standardServiceCharge as number | undefined
     );
 
     return NextResponse.json({ category: updated, snapshot: getSnapshot() });
