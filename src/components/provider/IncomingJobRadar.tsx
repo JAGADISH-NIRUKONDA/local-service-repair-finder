@@ -155,7 +155,7 @@ export function IncomingJobRadar({
   const unreadRequestCount = countUnreadProviderRequests(requestNotifications);
 
   return (
-    <section className="space-y-3">
+    <section id="provider-requests" className="scroll-mt-6 space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <Radio
@@ -169,7 +169,7 @@ export function IncomingJobRadar({
           <Badge variant="amber" className="tabular-nums">
             {incomingBookings.length} pending
           </Badge>
-          <div className="relative">
+          <div id="provider-notifications" className="relative scroll-mt-6">
             <button
               type="button"
               aria-label={`Notifications, ${unreadRequestCount} unread`}
